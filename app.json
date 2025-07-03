@@ -1,9 +1,10 @@
 {
   "expo": {
-    "name": "Aplikacija",
-    "slug": "Aplikacija",
+    "scheme": "beyondapp",
+    "name": "Beyond",
+    "slug": "Beyond",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -24,6 +25,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": ["expo-router"]
   }
 }
