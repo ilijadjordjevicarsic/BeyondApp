@@ -37,9 +37,7 @@ export const reducer = (state, action) => {
           },
         ],
       };
-      console.log(temp.radnici);
       temp.radnici.sort((a, b) => a.ime.localeCompare(b.ime));
-      console.log(temp.radnici);
       return temp;
     }
     case ACTIONS.RV_END: {
@@ -64,22 +62,22 @@ export const reducer = (state, action) => {
     }
     case ACTIONS.TASK_START: {
       state.lastActionResult = null;
+      console.log("lastActionResult is ", state.lastActionResult);
       let flag = 0;
       if (state.trenutniTaskovi.length !== 0) {
-        console.log("Usao u if ");
-        console.log(state.trenutniTaskovi);
         flag = 1;
         state.trenutniTaskovi.map((task) => {
-          if (task.taskId === action.taskId && task.id === action.id) flag = 0;
+          if (
+            task.taskId === action.taskId &&
+            task.radnikId === action.radnikId
+          )
+            flag = 0;
         });
-        console.log("hello");
-        console.log(flag);
         if (flag == [0]) {
           lastActionResult = -1;
           return state;
         }
       }
-      let osoba = radnici.find((item) => item.id == action.id);
       let d = new Date();
       let h = d.getHours(),
         m = d.getMinutes(),
@@ -92,14 +90,19 @@ export const reducer = (state, action) => {
         trenutniTaskovi: [
           ...state.trenutniTaskovi,
           {
-            id: osoba.id,
-            pocetak: h + ":" + m + ":" + s,
+            radnikId: action.radnikId,
+            radnikIme: action.radnikIme,
+            pocetakTaska: h + ":" + m + ":" + s,
+            pocetakSat: h,
+            pocetakMinut: m,
             taskId: action.taskId,
+            sirovinaIme: action.sirovinaIme,
             taskIme: action.taskIme,
           },
         ],
       };
-      temp.trenutniTaskovi.sort((a, b) => a.id.localeCompare(b.id));
+      temp.trenutniTaskovi.sort((a, b) => a.taskId.localeCompare(b.taskId));
+      console.log(temp);
       return temp;
       // console.log(temp);
     }
