@@ -1,12 +1,13 @@
 import React, { Component } from "react";
-import { Text, StyleSheet, View, Pressable } from "react-native";
+import {  StyleSheet, View, Pressable } from "react-native";
+import { DefaultText } from "./text";
 
 export default class button extends Component {
   render() {
     return (
       <Pressable>
         <View>
-          <Text></Text>
+          <DefaultText></DefaultText>
         </View>
       </Pressable>
     );

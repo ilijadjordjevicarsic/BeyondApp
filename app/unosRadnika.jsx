@@ -1,7 +1,6 @@
 import {
   StyleSheet,
   View,
-  Text,
   Pressable,
   FlatList,
   Modal,
@@ -15,6 +14,7 @@ import { router } from "expo-router";
 import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
 import { useState } from "react";
+import { DefaultText } from "../components/text";
 
 const UnosRadnika = () => {
   const { state, dispatch } = useStateContext();
@@ -56,9 +56,9 @@ const UnosRadnika = () => {
               setModalVisible(!modalVisible);
             }}
           >
-            <Text id="imeRadnika" style={styles.radnikText}>
+            <DefaultText id="imeRadnika" style={styles.radnikText}>
               {item.ime}
-            </Text>
+            </DefaultText>
           </Pressable>
         )}
       />
@@ -81,12 +81,12 @@ const UnosRadnika = () => {
             <TouchableWithoutFeedback id="unutarModala" onPress={() => {}}>
               <View id="modalContainer" style={styles.modal}>
                 <View id="modalText" style={styles.modalTextView}>
-                  <Text style={styles.modalText}>
+                  <DefaultText style={styles.modalText}>
                     Jeste li sigurni da želite da započnete radno vreme za:
-                  </Text>
-                  <Text style={styles.modalTextTitle}>
+                  </DefaultText>
+                  <DefaultText style={styles.modalTextTitle}>
                     {trenutnaOsoba.ime}?
-                  </Text>
+                  </DefaultText>
                 </View>
                 <View id="modalDugmici" style={styles.modalBtnView}>
                   <Pressable
@@ -102,7 +102,7 @@ const UnosRadnika = () => {
                       },
                     ]}
                   >
-                    <Text style={styles.modalBtnText}>Da</Text>
+                    <DefaultText style={styles.modalBtnText}>Da</DefaultText>
                   </Pressable>
                   <Pressable
                     onPress={() => {
@@ -116,7 +116,7 @@ const UnosRadnika = () => {
                       },
                     ]}
                   >
-                    <Text style={styles.modalBtnText}>Ne</Text>
+                    <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
                   </Pressable>
                 </View>
               </View>

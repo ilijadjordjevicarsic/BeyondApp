@@ -1,4 +1,4 @@
-import { StyleSheet, View, Text, Pressable, ScrollView } from "react-native";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { Colors } from "../constants/colors";
 import { useState } from "react";
 import { useStateContext } from "../db/state";
@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useNavigation } from "expo-router";
 import Task from "../components/task";
 import tasks from "../db/tasks";
+import { DefaultText } from "../components/text";
 
 const OdabirTaskova = () => {
   const { state, dispatch } = useStateContext();
@@ -36,7 +37,7 @@ const OdabirTaskova = () => {
           }}
           style={[styles.btn, dugmici[0] && styles.btnSelected]}
         >
-          <Text style={styles.btnText}>Proizvodnja</Text>
+          <DefaultText style={styles.btnText}>Proizvodnja</DefaultText>
         </Pressable>
         <Pressable
           onPress={() => {
@@ -48,7 +49,7 @@ const OdabirTaskova = () => {
           }}
           style={[styles.btn, dugmici[1] && styles.btnSelected]}
         >
-          <Text style={styles.btnText}>Prerada</Text>
+          <DefaultText style={styles.btnText}>Prerada</DefaultText>
         </Pressable>
         <Pressable
           onPress={() => {
@@ -60,7 +61,7 @@ const OdabirTaskova = () => {
           }}
           style={[styles.btn, dugmici[2] && styles.btnSelected]}
         >
-          <Text style={styles.btnText}>Pakovanje</Text>
+          <DefaultText style={styles.btnText}>Pakovanje</DefaultText>
         </Pressable>
         <Pressable
           onPress={() => {
@@ -68,7 +69,7 @@ const OdabirTaskova = () => {
           }}
           style={[styles.btn, dugmici[3] && styles.btnSelected]}
         >
-          <Text style={styles.btnText}>Ostalo</Text>
+          <DefaultText style={styles.btnText}>Ostalo</DefaultText>
         </Pressable>
       </View>
 
@@ -82,7 +83,7 @@ const OdabirTaskova = () => {
             // console.log(item);
             return (
               // <Pressable style={styles.task} key={item.id}>
-              //   <Text style={styles.taskText}>{item.ime}</Text>
+              //   <DefaultText style={styles.taskText}>{item.ime}</DefaultText>
               //   <Image
               //     source={item.source}
               //     // source={require(item.source)}
@@ -102,7 +103,7 @@ const OdabirTaskova = () => {
             );
           })}
       </ScrollView>
-      {dugmici[0] && <Text>DrugoDugme</Text>}
+      {dugmici[0] && <DefaultText>DrugoDugme</DefaultText>}
     </View>
   );
 };

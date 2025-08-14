@@ -1,13 +1,11 @@
 import {
   StyleSheet,
   View,
-  // Text,
   Pressable,
   FlatList,
   ScrollView,
   TouchableWithoutFeedback,
   TouchableOpacity,
-  Text,
 } from "react-native";
 import { Colors } from "../constants/colors";
 import { useState, useEffect } from "react";
@@ -16,6 +14,7 @@ import radnici from "../db/radnici";
 import StateManager, { ACTIONS, reducer, useStateContext } from "../db/state";
 import { router } from "expo-router";
 import { Modal } from "react-native";
+import { DefaultText } from "../components/text";
 
 const Home = () => {
   let { state, dispatch } = useStateContext();
@@ -47,7 +46,7 @@ const Home = () => {
                   });
                 }}
               >
-                <Text style={styles.radnikListText}>{radnik.ime}</Text>
+                <DefaultText style={styles.radnikListText}>{radnik.ime}</DefaultText>
 
                 {/* Dugme za kraj radnog vremena */}
                 <Pressable
@@ -60,7 +59,7 @@ const Home = () => {
                     }); /*{krajRadnogVremena(radnik.id)}*/
                   }}
                 >
-                  <Text style={styles.btnText}>X</Text>
+                  <DefaultText style={styles.btnText}>X</DefaultText>
                 </Pressable>
               </Pressable>
             );
@@ -74,9 +73,9 @@ const Home = () => {
           router.push("/unosRadnika");
         }}
       >
-        <Text  style={styles.dodajBtnText}>
+        <DefaultText  style={styles.dodajBtnText}>
           Dodaj novog radnika
-        </Text>
+        </DefaultText>
       </Pressable>
       <Modal
         id="proveraPrekidaRadnogVremena"
@@ -96,12 +95,12 @@ const Home = () => {
             <TouchableWithoutFeedback id="unutarModala" onPress={() => {}}>
               <View id="modalContainer" style={styles.modal}>
                 <View id="modalText" style={styles.modalTextView}>
-                  <Text style={styles.modalText}>
+                  <DefaultText style={styles.modalText}>
                     Jeste li sigurni da želite da prekinete radno vreme za:
-                  </Text>
-                  <Text style={styles.modalTextTitle}>
+                  </DefaultText>
+                  <DefaultText style={styles.modalTextTitle}>
                     {trenutnaOsoba.ime}?
-                  </Text>
+                  </DefaultText>
                 </View>
                 <View id="modalButtons" style={styles.modalBtnView}>
                   <Pressable
@@ -117,7 +116,7 @@ const Home = () => {
                       },
                     ]}
                   >
-                    <Text style={styles.modalBtnText}> Da</Text>
+                    <DefaultText style={styles.modalBtnText}> Da</DefaultText>
                   </Pressable>
                   <Pressable
                     onPress={() => {
@@ -131,7 +130,7 @@ const Home = () => {
                       },
                     ]}
                   >
-                    <Text style={styles.modalBtnText}>Ne</Text>
+                    <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
                   </Pressable>
                 </View>
               </View>

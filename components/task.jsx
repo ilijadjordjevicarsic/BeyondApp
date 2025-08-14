@@ -1,7 +1,6 @@
 import { useContext, useState } from "react";
 import {
   View,
-  Text,
   Pressable,
   Modal,
   ScrollView,
@@ -13,6 +12,7 @@ import {
 import { ACTIONS } from "../db/state";
 import { useStateContext } from "../db/state";
 import { Colors } from "../constants/colors";
+import { DefaultText } from "./text";
 
 const Task = (props) => {
   const [modalVisible, setModalVisible] = useState(false);
@@ -42,7 +42,7 @@ const Task = (props) => {
         setModalVisible(!modalVisible);
       }}
     >
-      <Text style={styles.taskText}>{props.ime}</Text>
+      <DefaultText style={styles.taskText}>{props.ime}</DefaultText>
       <Image
         source={props.source}
         // source={require(item.source)}
@@ -56,19 +56,19 @@ const Task = (props) => {
           contentContainerStyle={{ alignItems: "center" }}
         >
           <View style={styles.naslovIExitBtnView}>
-            <Text style={styles.naslov}>{props.ime}</Text>
+            <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
             <Pressable
               style={styles.xBtnView}
               onPress={() => {
                 setModalVisible(false);
               }}
             >
-              <Text style={styles.xBtnText}>X</Text>
+              <DefaultText style={styles.xBtnText}>X</DefaultText>
             </Pressable>
           </View>
 
           <View style={styles.procesiView}>
-            <Text>Procesi:</Text>
+            <DefaultText>Procesi:</DefaultText>
             <View
               style={{
                 flex: 1,
@@ -89,7 +89,7 @@ const Task = (props) => {
                     }}
                     key={item.id}
                   >
-                    <Text>{item.ime}</Text>
+                    <DefaultText>{item.ime}</DefaultText>
                   </Pressable>
                 );
               })}
@@ -114,14 +114,14 @@ const Task = (props) => {
                 }
               }}
             >
-              <Text style={styles.startBtnTxt}>Započni</Text>
+              <DefaultText style={styles.startBtnTxt}>Započni</DefaultText>
             </Pressable>
           </View>
           <View
             id="invisibleSamoDaBiMogloDaSeScrolluje"
             styles={{ flex: 1, padding: 20 }}
           >
-            <Text> Hello </Text>
+            <DefaultText> Hello </DefaultText>
           </View>
         </ScrollView>
       </Modal>
