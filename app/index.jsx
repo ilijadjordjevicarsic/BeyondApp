@@ -16,14 +16,11 @@ import StateManager, { ACTIONS, reducer, useStateContext } from "../db/state";
 import { router } from "expo-router";
 import { Modal } from "react-native";
 import { Text } from "expo-dynamic-fonts";
-import { createFontComponent } from "expo-dynamic-fonts";
 
 const Home = () => {
   let { state, dispatch } = useStateContext();
   const [modalVisible, setModalVisible] = useState(false);
   const [trenutnaOsoba, setTrenutnaOsoba] = useState({});
-
-  const RobotoText = createFontComponent("Open Sans");
 
   async function krajRadnogVremena(id) {
     let action = { type: ACTIONS.RV_END, id: id };
@@ -77,7 +74,6 @@ const Home = () => {
           router.push("/unosRadnika");
         }}
       >
-        <RobotoText> Hello </RobotoText>
         <Text font="Open Sans" style={styles.dodajBtnText}>
           Dodaj novog radnika
         </Text>

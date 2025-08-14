@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import {
   View,
   Text,
@@ -7,12 +7,18 @@ import {
   ScrollView,
   Image,
   StyleSheet,
+  TouchableOpacity,
+  Alert,
 } from "react-native";
+import { ACTIONS } from "../db/state";
+import { useStateContext } from "../db/state";
 import { Colors } from "../constants/colors";
 
 const Task = (props) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [btnPressed, setBtnPressed] = useState(0);
+
+  const { state, dispatch } = useStateContext();
 
   return (
     <Pressable
@@ -34,7 +40,18 @@ const Task = (props) => {
           style={styles.modal}
           contentContainerStyle={{ alignItems: "center" }}
         >
-          <Text style={styles.naslov}> {props.ime} </Text>
+          <View style={styles.naslovIExitBtnView}>
+            <Text style={styles.naslov}>{props.ime}</Text>
+            <Pressable
+              style={styles.xBtnView}
+              onPress={() => {
+                setModalVisible(false);
+              }}
+            >
+              <Text style={styles.xBtnText}>X</Text>
+            </Pressable>
+          </View>
+
           <View style={styles.procesiView}>
             <Text>Procesi:</Text>
             <View
@@ -62,6 +79,47 @@ const Task = (props) => {
                 );
               })}
             </View>
+          </View>
+          <View id="start" style={styles.startBtnView}>
+            <Pressable
+              style={styles.startBtn}
+              onPress={() => {
+                console.log("hello");
+                if (btnPressed == 0) {
+                  Alert.alert(
+                    "Proces nije odabran",
+                    "Molimo odaberite proces!"
+                  );
+                } else {
+                  console.log(`{
+                    type: ACTIONS.TASK_START,
+                    action: {
+                      taskId: ${props.item.id},
+                      taskIme: ${props.ime},
+                      id: ${props.osoba.id},
+                      ime: ${props.osoba.ime}
+                    },
+                  }`);
+                  // dispatch({
+                  //   type: ACTIONS.TASK_START,
+                  //   action: {
+                  //     taskId: props.item.id,
+                  //     taskIme: props.ime,
+                  //     id: osoba.id,
+
+                  //   },
+                  // });
+                }
+              }}
+            >
+              <Text style={styles.startBtnTxt}>Započni</Text>
+            </Pressable>
+          </View>
+          <View
+            id="invisibleSamoDaBiMogloDaSeScrolluje"
+            styles={{ flex: 1, padding: 20 }}
+          >
+            <Text> Hello </Text>
           </View>
         </ScrollView>
       </Modal>
@@ -102,16 +160,14 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   modal: {
-    flex: 1,
+    // flex: 1,
     backgroundColor: Colors.lightGreen,
     width: "80%",
     alignSelf: "center",
     borderWidth: 1,
     borderRadius: 30,
-    padding: 30,
-  },
-  naslov: {
-    fontSize: 23,
+    padding: 20,
+    paddingBottom: 120,
   },
   procesiView: {
     flex: 1,
@@ -136,5 +192,46 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     borderRadius: 30,
     borderWidth: 1,
+  },
+  startBtnView: {
+    flex: 1,
+    marginBottom: 20,
+  },
+  startBtn: {
+    backgroundColor: Colors.darkBlue,
+    padding: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    marginBottom: 10,
+  },
+  startBtnTxt: {
+    color: "white",
+    fontSize: 20,
+  },
+  naslovIExitBtnView: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    marginBottom: 15,
+  },
+  naslov: {
+    fontSize: 23,
+    fontWeight: "bold",
+  },
+  xBtnView: {
+    position: "absolute",
+    right: 0,
+    top: "50%",
+    transform: [{ translateY: -15 }],
+    backgroundColor: Colors.darkRed,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  xBtnText: {
+    color: "white",
+    fontSize: 20,
+    fontWeight: "bold",
   },
 });

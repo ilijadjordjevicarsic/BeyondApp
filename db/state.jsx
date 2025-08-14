@@ -36,11 +36,12 @@ export const reducer = (state, action) => {
           },
         ],
       };
+      console.log(temp.radnici);
       temp.radnici.sort((a, b) => a.ime.localeCompare(b.ime));
+      console.log(temp.radnici);
       return temp;
     }
     case ACTIONS.RV_END: {
-      //   console.log(state);
       let osoba = state.radnici.find((item) => item.id == action.id);
       let d = new Date();
       let h = d.getHours(),
@@ -54,23 +55,44 @@ export const reducer = (state, action) => {
         ...osoba,
         kraj: h + ":" + m + ":" + s,
       };
-      //   console.log(
-      //     "Radnik " +
-      //       osoba.ime +
-      //       " je zapoceo u " +
-      //       osoba.pocetak +
-      //       " a zavrsio/la u " +
-      //       osoba.kraj
-      //   );
       dodajRadnoVreme(osoba);
       let temp = state.radnici.filter((item) => item.id !== action.id);
       let tempState = { ...state, radnici: temp };
       // TODO dodati da se zavrsi proces kada se zavrsi radno vreme
       return tempState;
     }
-    // case ACTIONS.TASK_START: {
-    //   return;
-    // }
+    case ACTIONS.TASK_START: {
+      if (state.trenutniTaskovi === undefined) return -1;
+      let flag = 1;
+      flag = state.trenutniTaskovi.map((task) => {
+        if (task.taskID == action.taskID) return 0;
+      });
+      if (flag == 0) {
+        return -1;
+      }
+      let osoba = radnici.find((item) => item.id == action.id);
+      let d = new Date();
+      let h = d.getHours(),
+        m = d.getMinutes(),
+        s = d.getSeconds();
+      if (h < 10) h = "0" + h;
+      if (m < 10) m = "0" + m;
+      if (s < 10) s = "0" + s;
+      let temp = {
+        ...state,
+        trenutniTaskovi: [
+          ...state.trenutniTaskovi,
+          {
+            id: osoba.id,
+            pocetak: h + ":" + m + ":" + s,
+            taskId: action.taskId,
+            taskIme: action.taskIme,
+          },
+        ],
+      };
+      temp.taskovi.sort((a, b) => a.id.localeCompare(b.id));
+      return temp;
+    }
     // case ACTIONS.TASK_END: {
     //   return;
     // }

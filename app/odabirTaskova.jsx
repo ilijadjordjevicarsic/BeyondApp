@@ -20,6 +20,11 @@ const OdabirTaskova = () => {
 
   return (
     <View style={styles.container}>
+      <View id="pokrenutiTaskovi" style={styles.pokrenutiTaskovi}>
+        {/* {state.trenutniTaskovi.map((task) => {
+          return task;
+        })} */}
+      </View>
       <View id="dugmici" style={styles.btnView}>
         <Pressable
           onPress={() => {
@@ -91,6 +96,7 @@ const OdabirTaskova = () => {
                 source={item.source}
                 procesi={item.procesi}
                 item={item}
+                osoba={state.trenutniRadnik}
                 key={item.id}
               ></Task>
             );

@@ -15,6 +15,19 @@ const tasks = {
       ],
       pasterizacija: false,
     },
+    {
+      id: "101",
+      ime: "Seitan Sirovi Rinfuz",
+      procesi: [
+        {
+          id: "1011",
+          ime: "Izrada seitana",
+          normativ: 0,
+          mernaJedinica: "kg",
+        },
+      ],
+      pasterizacija: false,
+    },
   ],
   prerada: [
     {
