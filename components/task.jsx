@@ -20,6 +20,21 @@ const Task = (props) => {
 
   const { state, dispatch } = useStateContext();
 
+  let task_start = (id, ime, taskId, taskIme) => {
+    let action = {
+      type: ACTIONS.TASK_START,
+      id: id,
+      ime: ime,
+      taskId: taskId,
+      taskIme: taskIme,
+    };
+    dispatch(action);
+    if (state.lastActionResult != -1) setModalVisible(false);
+    else {
+      Alert.alert("Greška", "Ne možete započeti isti proces dva puta");
+    }
+  };
+
   return (
     <Pressable
       style={styles.task}
@@ -84,31 +99,18 @@ const Task = (props) => {
             <Pressable
               style={styles.startBtn}
               onPress={() => {
-                console.log("hello");
                 if (btnPressed == 0) {
                   Alert.alert(
                     "Proces nije odabran",
                     "Molimo odaberite proces!"
                   );
                 } else {
-                  console.log(`{
-                    type: ACTIONS.TASK_START,
-                    action: {
-                      taskId: ${props.item.id},
-                      taskIme: ${props.ime},
-                      id: ${props.osoba.id},
-                      ime: ${props.osoba.ime}
-                    },
-                  }`);
-                  // dispatch({
-                  //   type: ACTIONS.TASK_START,
-                  //   action: {
-                  //     taskId: props.item.id,
-                  //     taskIme: props.ime,
-                  //     id: osoba.id,
-
-                  //   },
-                  // });
+                  task_start(
+                    props.osoba.id,
+                    props.osoba.ime,
+                    props.item.id,
+                    props.ime
+                  );
                 }
               }}
             >

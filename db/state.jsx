@@ -3,6 +3,7 @@ import { useReducer } from "react";
 import radnici from "./radnici";
 import { Timestamp } from "firebase/firestore";
 import { dodajRadnoVreme } from "./backend";
+import { Alert } from "react-native";
 
 export const ACTIONS = {
   RV_START: "rv_start",
@@ -62,13 +63,21 @@ export const reducer = (state, action) => {
       return tempState;
     }
     case ACTIONS.TASK_START: {
-      if (state.trenutniTaskovi === undefined) return -1;
-      let flag = 1;
-      flag = state.trenutniTaskovi.map((task) => {
-        if (task.taskID == action.taskID) return 0;
-      });
-      if (flag == 0) {
-        return -1;
+      state.lastActionResult = null;
+      let flag = 0;
+      if (state.trenutniTaskovi.length !== 0) {
+        console.log("Usao u if ");
+        console.log(state.trenutniTaskovi);
+        flag = 1;
+        state.trenutniTaskovi.map((task) => {
+          if (task.taskId === action.taskId && task.id === action.id) flag = 0;
+        });
+        console.log("hello");
+        console.log(flag);
+        if (flag == [0]) {
+          lastActionResult = -1;
+          return state;
+        }
       }
       let osoba = radnici.find((item) => item.id == action.id);
       let d = new Date();
@@ -90,12 +99,10 @@ export const reducer = (state, action) => {
           },
         ],
       };
-      temp.taskovi.sort((a, b) => a.id.localeCompare(b.id));
+      temp.trenutniTaskovi.sort((a, b) => a.id.localeCompare(b.id));
       return temp;
+      // console.log(temp);
     }
-    // case ACTIONS.TASK_END: {
-    //   return;
-    // }
     case ACTIONS.ENTER_TASK: {
       let temp = { ...state, trenutniRadnik: action.trenutniRadnik };
       return temp;
@@ -106,7 +113,8 @@ export const reducer = (state, action) => {
 };
 const initState = {
   radnici: [],
-  tasks: [],
+  trenutniTaskovi: [],
+  lastActionResult: null,
 };
 
 const StateManager = (props) => {
