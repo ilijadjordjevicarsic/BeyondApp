@@ -7,6 +7,7 @@ import {
   ScrollView,
   TouchableWithoutFeedback,
   TouchableOpacity,
+  Text,
 } from "react-native";
 import { Colors } from "../constants/colors";
 import { useState, useEffect } from "react";
@@ -15,7 +16,6 @@ import radnici from "../db/radnici";
 import StateManager, { ACTIONS, reducer, useStateContext } from "../db/state";
 import { router } from "expo-router";
 import { Modal } from "react-native";
-import { Text } from "expo-dynamic-fonts";
 
 const Home = () => {
   let { state, dispatch } = useStateContext();
@@ -74,7 +74,7 @@ const Home = () => {
           router.push("/unosRadnika");
         }}
       >
-        <Text font="Open Sans" style={styles.dodajBtnText}>
+        <Text  style={styles.dodajBtnText}>
           Dodaj novog radnika
         </Text>
       </Pressable>

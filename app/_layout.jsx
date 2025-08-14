@@ -2,8 +2,14 @@ import { View, Text } from "react-native";
 import { StyleSheet } from "react-native";
 import { Stack } from "expo-router";
 import StateManager from "../db/state";
-
+import { useFonts } from 'expo-font';
 const RootLayout = () => {
+  const [fontsLoaded] = useFonts({
+    'Quicksand': require('../assets/fonts/Quicksand.ttf'),
+  });
+   if (!fontsLoaded) {
+    return null;
+  }
   return (
     <StateManager>
       <Stack>
@@ -12,6 +18,10 @@ const RootLayout = () => {
           options={{
             headerTitle: "Trenutni Radnici",
             headerTitleAlign: "center",
+            headerTitleStyle: {
+              fontFamily: "Quicksand",
+              fontSize: 20, 
+            },
           }}
         ></Stack.Screen>
         <Stack.Screen
