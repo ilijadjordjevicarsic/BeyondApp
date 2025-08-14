@@ -14,21 +14,29 @@ const OdabirTaskova = () => {
 
   const navigation = useNavigation();
 
+  const [pendingTasks, setPendingTasks] = useState(false);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const hasPending = state.trenutniTaskovi.find(
+        (item) => item.radnikId === state.trenutniRadnik.id
+      );
+      setPendingTasks(!!hasPending);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [, state.trenutniTaskovi]);
+
   useEffect(() => {
     navigation.setOptions({ headerTitle: `${state.trenutniRadnik.ime}` });
   }, [navigation]);
 
   return (
     <View style={styles.container}>
-      <View id="pokrenutiTaskovi" style={styles.pokrenutiTaskovi}>
-        {/* {state.trenutniTaskovi.map((task) => {
-          return task;
-        })} */}
-      </View>
       <View id="dugmici" style={styles.btnView}>
         <Pressable
           onPress={() => {
-            setDugmici([true, false, false, false]);
+            setDugmici([true, false, false, false, false]);
             // setProizvodnja(true);
             // setPrerada(false);
             // setPakovanje(false);
@@ -40,7 +48,7 @@ const OdabirTaskova = () => {
         </Pressable>
         <Pressable
           onPress={() => {
-            setDugmici([false, true, false, false]);
+            setDugmici([false, true, false, false, false]);
             // setProizvodnja(false);
             // setPrerada(true);
             // setPakovanje(false);
@@ -52,7 +60,7 @@ const OdabirTaskova = () => {
         </Pressable>
         <Pressable
           onPress={() => {
-            setDugmici([false, false, true, false]);
+            setDugmici([false, false, true, false, false]);
             // setProizvodnja(false);
             // setPrerada(false);
             // setPakovanje(true);
@@ -64,12 +72,26 @@ const OdabirTaskova = () => {
         </Pressable>
         <Pressable
           onPress={() => {
-            setDugmici([false, false, false, true]);
+            setDugmici([false, false, false, true, false]);
           }}
           style={[styles.btn, dugmici[3] && styles.btnSelected]}
         >
           <Text style={styles.btnText}>Ostalo</Text>
         </Pressable>
+        {pendingTasks && (
+          <Pressable
+            onPress={() => {
+              setDugmici([false, false, false, false, true]);
+            }}
+            style={[
+              styles.btn,
+              { backgroundColor: Colors.darkRed },
+              dugmici[4] && styles.btnSelected,
+            ]}
+          >
+            <Text style={[styles.btnText, { color: "white" }]}>Započeto</Text>
+          </Pressable>
+        )}
       </View>
 
       <ScrollView
@@ -79,18 +101,7 @@ const OdabirTaskova = () => {
       >
         {dugmici[1] &&
           tasks.prerada.map((item) => {
-            // console.log(item);
             return (
-              // <Pressable style={styles.task} key={item.id}>
-              //   <Text style={styles.taskText}>{item.ime}</Text>
-              //   <Image
-              //     source={item.source}
-              //     // source={require(item.source)}
-              //     style={styles.taskPhoto}
-              //     height={150}
-              //     blurRadius={2}
-              //   />
-              // </Pressable>
               <Task
                 ime={item.ime}
                 source={item.source}
@@ -98,11 +109,48 @@ const OdabirTaskova = () => {
                 item={item}
                 osoba={state.trenutniRadnik}
                 key={item.id}
+                callback={setPendingTasks}
               ></Task>
             );
           })}
+        {dugmici[4] &&
+          // state.trenutniTaskovi.map((task) => {
+          //   let item = 0;
+          //   // TODO promeniti ovde vrednosti ID za task da bi fittovalo u vrednosti za sve procese, tipa 1000, 1001,... je proizvodnja; 2000, 20001 je prerada...
+          //   if (task.taskId > 1000 && task.taskId < 2000) {
+          //     item = tasks.proizvodnja.map((j) => {
+          //       return j.procesi.find((i) => {
+          //         return i.id == task.taskId;
+          //       });
+          //     });
+          //   } else if (task.taskId > 2000 && task.taskId < 3000) {
+          //     item = tasks.prerada.map((j) => {
+          //       return j.procesi.find((i) => {
+          //         return i.id == task.taskId;
+          //       });
+          //     });
+          //   }
+          //   if (item.radnikId == state.trenutniRadnik.id)
+          //     return (
+          //       <Task
+          //         ime={item.ime}
+          //         source={item.source}
+          //         procesi={item.procesi}
+          //         item={item}
+          //         osoba={state.trenutniRadnik}
+          //         key={item.taskId}
+          //         started={true}
+          //         taskId={item.taskId}
+          //         callback={setPendingTasks}
+          //       ></Task>
+          //     );
+          // }
+          // )
+          state.trenutniTaskovi.map((item) => {
+            if (item.radnikId == state.trenutniRadnik.id) {
+            }
+          })}
       </ScrollView>
-      {dugmici[0] && <Text>DrugoDugme</Text>}
     </View>
   );
 };
@@ -152,6 +200,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
   },
+  startedTasksView: {},
+  startedTasksTxt: {},
+  startedTasksIme: {},
   // task: {
   //   flex: 1,
   //   flexDirection: "row",
