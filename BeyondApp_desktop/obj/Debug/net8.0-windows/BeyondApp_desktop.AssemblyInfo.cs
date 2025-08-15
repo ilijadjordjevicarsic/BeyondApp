@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BeyondApp_desktop")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+10628b8429d43fe000b191ccbf069abfb04932d2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f7f500b7111b3f01802ea1b1c8227a90305accf6")]
 [assembly: System.Reflection.AssemblyProductAttribute("BeyondApp_desktop")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BeyondApp_desktop")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
