@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BeyondApp_desktop.Models
+namespace BeyondApp_windows.Models
 {
     internal class Report
     {

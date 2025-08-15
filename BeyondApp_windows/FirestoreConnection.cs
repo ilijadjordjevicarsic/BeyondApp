@@ -1,14 +1,15 @@
-﻿using BeyondApp_desktop.Models;
+﻿using BeyondApp_windows.Models;
 using Google.Cloud.Firestore;
 using Google.Cloud.Firestore.V1;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BeyondApp_desktop
+namespace BeyondApp_windows
 {
     internal class FireStoreConnection
     {

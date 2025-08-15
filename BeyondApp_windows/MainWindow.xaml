@@ -1,0 +1,31 @@
+﻿<Window x:Class="BeyondApp_windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="BeyondApp" Height="450" Width="800">
+    <Grid>
+        <!-- Label -->
+        <Label Content="Izaberite mesec:"
+               HorizontalAlignment="Left"
+               Margin="31,74,0,0"
+               VerticalAlignment="Top"/>
+
+        <!-- ListBox -->
+        <ListBox x:Name="ReportsListBox"
+                 HorizontalAlignment="Left"
+                 Height="84"
+                 Margin="31,97,0,0"
+                 VerticalAlignment="Top"
+                 Width="150"
+                 DisplayMemberPath="Id" />
+
+        <!-- Button -->
+        <Button x:Name="GenerateTableBtn"
+                Content="Generiši tabelu"
+                HorizontalAlignment="Left"
+                Margin="31,201,0,0"
+                VerticalAlignment="Top"
+                Width="150"
+                Height="48"
+                Click="GenerateTableBtn_Click"/>
+    </Grid>
+</Window>
