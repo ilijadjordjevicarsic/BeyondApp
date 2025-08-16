@@ -1,6 +1,7 @@
-﻿<Window x:Class="BeyondApp_windows.MainWindow"
+﻿<Window
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:av="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="av" x:Class="BeyondApp_windows.MainWindow"
         Title="BeyondApp" Height="450" Width="800">
     <Grid>
         <!-- Label -->
@@ -27,5 +28,6 @@
                 Width="150"
                 Height="48"
                 Click="GenerateTableBtn_Click"/>
+        <ListBox x:Name="WorkerListBox" HorizontalAlignment="Left" Height="96" Margin="435,100,0,0" VerticalAlignment="Top" Width="149"  DisplayMemberPath="Name"/>
     </Grid>
 </Window>

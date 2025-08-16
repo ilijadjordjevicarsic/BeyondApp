@@ -1,0 +1,8 @@
+field			type
+
+
+day			number
+time_ended		string
+time_started		string
+worker_id		string
+worker_name		string
