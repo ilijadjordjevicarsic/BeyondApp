@@ -2,21 +2,17 @@ import { fonts } from "../constants/fonts";
 import { Text } from "react-native";
 
 export const DefaultText = ({ children, style, ...rest }) => {
-  const fontWeight = style?.fontWeight || "normal";
+  const { fontWeight = "normal", ...restStyle } = style;
 
   const fontMap = {
-    normal: fonts.defaultFont,
     bold: fonts.bold,
+    normal: fonts.defaultFont,
   };
 
   const resolvedFontFamily = fontMap[fontWeight] || fonts.defaultFont;
 
   return (
-    // <Text
-    //   style={[{ fontFamily: resolvedFontFamily }, style && { ...style, fontWeight: undefined }]}
-    //   {...rest}
-    // >
-    <Text style={[{ fontFamily: resolvedFontFamily }, style]} {...rest}>
+    <Text style={[{ fontFamily: resolvedFontFamily },  restStyle]} {...rest}>
       {children}
     </Text>
   );

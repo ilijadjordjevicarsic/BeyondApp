@@ -7,10 +7,9 @@ import { fonts} from "../constants/fonts";
 const RootLayout = () => {
   const [fontsLoaded] = useFonts({
     'Quicksand': require('../assets/fonts/Quicksand.ttf'),
-    'Avenue de Madison':require('../assets/fonts/Avenue de Madison.ttf'),
     
-    'Flowers Kingdom':require('../assets/fonts/Flowers Kingdom.ttf')
-  });
+    'Quicksand-bold': require('../assets/fonts/Quicksand_Bold.otf')
+     });
    if (!fontsLoaded) {
     return null;
   }
