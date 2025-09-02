@@ -1,0 +1,12 @@
+field			type
+
+
+day			number
+quantity		number
+item_name		string
+end_time		string
+start_time		string
+task_id			string
+task_name		string
+worker_id		string
+worker_name		string

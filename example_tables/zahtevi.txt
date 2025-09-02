@@ -1,0 +1,21 @@
+biras shifts ili tasks
+
+kalendar da biras dane za koji da se pokaze i dugme koje je za ceo mesec
+shifts na kraju meseca da moze mesec da se izabere
+tabela za shifts:
+id radnika ime radnika radni minuti(datum1) radni minuti(datum2) datum3 ukupno
+
+mogucnost da bude samo za odredjenog radnika po danima sta su radili
+
+scratch that
+za shifts:
+sheet za radnika
+tabela redovi su datumi, kolone su zavrseni tasks
+
+postojace normativa - koliko je moguce uraditi za 1h, pa se vidi koliko je neko uradio procentualno u odnosu na normativu
+
+sheet za radnika - radni sati + sta i koliko je radio u odnosu na normativu
+
+
+
+

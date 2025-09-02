@@ -35,3 +35,7 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+.vs/
+**/Debug/
+**/bin/
+**/obj/
