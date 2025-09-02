@@ -1,0 +1,269 @@
+import { View } from "react-native";
+import { Text } from "react-native";
+import { Pressable } from "react-native";
+import { StyleSheet } from "react-native";
+import { Colors } from "../constants/colors";
+import { useEffect, useState } from "react";
+import { Modal } from "react-native";
+import { TextInput } from "react-native";
+
+const ZapocetTask = (props) => {
+  const [elapsed, setElapsed] = useState({ hours: 0, minutes: 0 });
+  const [modalVisible, setModalVisible] = useState(false);
+  const [number, setNumber] = useState(0);
+
+  // Example start time: 9:30
+  const startHour = props.trenutniTask.pocetakSat;
+  const startMinute = props.trenutniTask.pocetakMinut;
+  const updateElapsed = () => {
+    const now = new Date();
+    const startTime = new Date();
+    startTime.setHours(startHour, startMinute, 0, 0);
+
+    let diffMs = now - startTime;
+    if (diffMs < 0) diffMs = 0;
+
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+    let hours = Math.floor(diffMinutes / 60);
+    let minutes = diffMinutes % 60;
+
+    if (hours < 10) hours = "0" + hours;
+    if (minutes < 10) minutes = "0" + minutes;
+
+    setElapsed({ hours, minutes });
+  };
+
+  useEffect(() => {
+    updateElapsed(); // run once immediately
+
+    const timer = setInterval(updateElapsed, 30000); // then every 30s
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <View style={styles.div}>
+      <View style={{ minWidth: "50%" }}>
+        <Text style={styles.naslov}>{props.trenutniTask.taskIme}</Text>
+        <Text style={styles.podnaslov}>{props.trenutniTask.sirovinaIme}</Text>
+      </View>
+      <View>
+        <Text style={styles.naslov}>
+          {elapsed.hours}:{elapsed.minutes}
+        </Text>
+      </View>
+      <View>
+        <Pressable
+          style={styles.btn}
+          onPress={() => {
+            setModalVisible(true);
+          }}
+        >
+          <Text style={styles.btnTxt}> Zaustavi </Text>
+        </Pressable>
+      </View>
+      <Modal visible={modalVisible} transparent={true} animationType="slide">
+        <View style={styles.modalBackground}>
+          <View style={styles.modal}>
+            <View style={styles.naslovIExitBtnView}>
+              <Text style={styles.modalTxt}>Unesite količinu u kg</Text>
+              <Pressable
+                style={styles.xBtnView}
+                onPress={() => {
+                  setModalVisible(false);
+                }}
+              >
+                <Text style={styles.xBtnText}>X</Text>
+              </Pressable>
+            </View>
+            <View
+              id="counter"
+              style={{
+                flexDirection: "row",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Pressable
+                onPress={() => setNumber(number - 1)}
+                style={[
+                  styles.counterBtn,
+                  { borderTopLeftRadius: 15, borderBottomLeftRadius: 15 },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 50,
+                    color: Colors.white,
+                    textAlign: "center",
+                    lineHeight: 50,
+                  }}
+                >
+                  -
+                </Text>
+              </Pressable>
+              <TextInput
+                style={styles.input}
+                value={number.toString()}
+                onChangeText={(text) => setNumber(Number(text))}
+                keyboardType="numeric"
+              ></TextInput>
+              <Pressable
+                onPress={() => setNumber(parseInt(number) + 1)}
+                style={[
+                  styles.counterBtn,
+                  { borderTopRightRadius: 15, borderBottomRightRadius: 15 },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 30,
+                    color: Colors.white,
+                    textAlign: "center",
+                    lineHeight: 50,
+                  }}
+                >
+                  +
+                </Text>
+              </Pressable>
+            </View>
+            <Pressable
+              onPress={() => {
+                setModalVisible(false);
+              }}
+              style={styles.closeBtn}
+            >
+              <Text style={styles.closeBtnTxt}>Završi proces</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+};
+
+export default ZapocetTask;
+
+const styles = StyleSheet.create({
+  div: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: Colors.lightRed,
+    width: "100%",
+    marginVertical: 10,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderRadius: 25,
+    borderWidth: 2,
+    borderColor: Colors.darkRed,
+  },
+  naslov: {
+    fontSize: 23,
+    color: Colors.white,
+    fontWeight: 600,
+  },
+  podnaslov: {
+    fontSize: 13,
+    color: Colors.white,
+    fontWeight: 300,
+  },
+  btn: {
+    backgroundColor: Colors.blue,
+    borderWidth: 2,
+    borderColor: Colors.darkBlue,
+    padding: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    // width: "50%",
+    height: 50,
+    alignSelf: "center",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  btnTxt: {
+    color: "white",
+    fontSize: 18,
+  },
+  modalBackground: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    // backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  modal: {
+    width: "75%",
+    minHeight: "65%",
+    // flex: 1,
+    alignSelf: "center",
+    justifyContent: "space-evenly",
+    alignItems: "center",
+    backgroundColor: Colors.lightBlue,
+    borderRadius: 25,
+    borderWidth: 2,
+    borderColor: Colors.darkBlue,
+  },
+  modalTxt: {
+    fontSize: 18,
+    fontWeight: 600,
+    color: Colors.darkBlue,
+  },
+  input: {
+    padding: 10,
+    backgroundColor: Colors.white,
+    // borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.darkBlue,
+    width: 150,
+    height: 50,
+    justifyContent: "center",
+    alignItems: "center",
+    alignContent: "center",
+    textAlignVertical: "center",
+    textAlign: "center",
+    fontSize: 23,
+  },
+  counterBtn: {
+    backgroundColor: Colors.darkBlue,
+    height: 50.5,
+    width: 50,
+    borderWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  closeBtn: {
+    backgroundColor: Colors.lightGreen,
+    padding: 15,
+    paddingHorizontal: 25,
+    borderWidth: 1,
+    borderColor: Colors.darkBlue,
+    borderRadius: 10,
+  },
+  closeBtnTxt: {
+    fontSize: 16,
+    fontWeight: 500,
+  },
+  naslovIExitBtnView: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    marginBottom: 15,
+  },
+  xBtnView: {
+    position: "absolute",
+    right: 0,
+    marginRight: 20,
+    top: "50%",
+    transform: [{ translateY: -15 }],
+    backgroundColor: Colors.darkRed,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  xBtnText: {
+    color: "white",
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+});

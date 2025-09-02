@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useNavigation } from "expo-router";
 import Task from "../components/task";
 import tasks from "../db/tasks";
+import ZapocetTask from "../components/zapocetTask";
 
 const OdabirTaskova = () => {
   const { state, dispatch } = useStateContext();
@@ -17,15 +18,17 @@ const OdabirTaskova = () => {
   const [pendingTasks, setPendingTasks] = useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const hasPending = state.trenutniTaskovi.find(
+    // Function to check for pending tasks
+    const checkPendingTasks = () => {
+      const hasPending = state.trenutniTaskovi.some(
         (item) => item.radnikId === state.trenutniRadnik.id
       );
-      setPendingTasks(!!hasPending);
-    }, 10000);
+      setPendingTasks(hasPending);
+    };
 
-    return () => clearInterval(interval);
-  }, [, state.trenutniTaskovi]);
+    // Run immediately on mount and whenever tasks change
+    checkPendingTasks();
+  }, [state.trenutniTaskovi, state.trenutniRadnik.id]);
 
   useEffect(() => {
     navigation.setOptions({ headerTitle: `${state.trenutniRadnik.ime}` });
@@ -97,7 +100,10 @@ const OdabirTaskova = () => {
       <ScrollView
         id="selekcija"
         style={styles.taskView}
-        contentContainerStyle={styles.taskViewList}
+        contentContainerStyle={[
+          styles.taskViewList,
+          dugmici[4] && { flexDirection: "column" },
+        ]}
       >
         {dugmici[1] &&
           tasks.prerada.map((item) => {
@@ -147,7 +153,48 @@ const OdabirTaskova = () => {
           // }
           // )
           state.trenutniTaskovi.map((item) => {
+            // console.log(item);
+            // console.log(item.radnikId + " " + state.trenutniRadnik.id);
             if (item.radnikId == state.trenutniRadnik.id) {
+              switch (Math.floor(item.taskId / 1000)) {
+                case 1: {
+                  tasks.proizvodnja.map((task) => {
+                    if (task.id === item.taskId / 10)
+                      return (
+                        <zapocetTask></zapocetTask>
+                        // <Task
+                        //   ime={task.ime}
+                        //   source={task.source}
+                        //   procesi={task.procesi}
+                        //   zapocetProces={item}
+                        //   item={task}
+                        //   osoba={state.trenutniRadnik}
+                        //   key={task.id}
+                        //   callback={setPendingTasks}
+                        // ></Task>
+                      );
+                  });
+                }
+                case 2: {
+                  // let task = tasks.prerada.find(
+                  //   (task) =>
+                  //     String(item.taskId).substring(0, 3) == String(task.id)
+                  // );
+                  // let proces = task.procesi.find(
+                  //   (proces) => proces.id == item.taskId
+                  // );
+                  // console.log(proces);
+
+                  return (
+                    <ZapocetTask
+                      trenutniTask={item}
+                      key={item.taskId}
+                    ></ZapocetTask>
+                  );
+                }
+                case 3: {
+                }
+              }
             }
           })}
       </ScrollView>
