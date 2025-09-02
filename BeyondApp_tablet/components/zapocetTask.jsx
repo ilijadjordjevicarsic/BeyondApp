@@ -6,6 +6,7 @@ import { Colors } from "../constants/colors";
 import { useEffect, useState } from "react";
 import { Modal } from "react-native";
 import { TextInput } from "react-native";
+import { DefaultText } from "./text";
 
 const ZapocetTask = (props) => {
   const [elapsed, setElapsed] = useState({ hours: 0, minutes: 0 });
@@ -43,13 +44,17 @@ const ZapocetTask = (props) => {
   return (
     <View style={styles.div}>
       <View style={{ minWidth: "50%" }}>
-        <Text style={styles.naslov}>{props.trenutniTask.taskIme}</Text>
-        <Text style={styles.podnaslov}>{props.trenutniTask.sirovinaIme}</Text>
+        <DefaultText style={styles.naslov}>
+          {props.trenutniTask.taskIme}
+        </DefaultText>
+        <DefaultText style={styles.podnaslov}>
+          {props.trenutniTask.sirovinaIme}
+        </DefaultText>
       </View>
       <View>
-        <Text style={styles.naslov}>
+        <DefaultText style={styles.naslov}>
           {elapsed.hours}:{elapsed.minutes}
-        </Text>
+        </DefaultText>
       </View>
       <View>
         <Pressable
@@ -58,21 +63,23 @@ const ZapocetTask = (props) => {
             setModalVisible(true);
           }}
         >
-          <Text style={styles.btnTxt}> Zaustavi </Text>
+          <DefaultText style={styles.btnTxt}> Zaustavi </DefaultText>
         </Pressable>
       </View>
       <Modal visible={modalVisible} transparent={true} animationType="slide">
         <View style={styles.modalBackground}>
           <View style={styles.modal}>
             <View style={styles.naslovIExitBtnView}>
-              <Text style={styles.modalTxt}>Unesite količinu u kg</Text>
+              <DefaultText style={styles.modalTxt}>
+                Unesite količinu u komadima
+              </DefaultText>
               <Pressable
                 style={styles.xBtnView}
                 onPress={() => {
                   setModalVisible(false);
                 }}
               >
-                <Text style={styles.xBtnText}>X</Text>
+                <DefaultText style={styles.xBtnText}>X</DefaultText>
               </Pressable>
             </View>
             <View
@@ -90,7 +97,7 @@ const ZapocetTask = (props) => {
                   { borderTopLeftRadius: 15, borderBottomLeftRadius: 15 },
                 ]}
               >
-                <Text
+                <DefaultText
                   style={{
                     fontSize: 50,
                     color: Colors.white,
@@ -99,7 +106,7 @@ const ZapocetTask = (props) => {
                   }}
                 >
                   -
-                </Text>
+                </DefaultText>
               </Pressable>
               <TextInput
                 style={styles.input}
@@ -114,7 +121,7 @@ const ZapocetTask = (props) => {
                   { borderTopRightRadius: 15, borderBottomRightRadius: 15 },
                 ]}
               >
-                <Text
+                <DefaultText
                   style={{
                     fontSize: 30,
                     color: Colors.white,
@@ -123,7 +130,7 @@ const ZapocetTask = (props) => {
                   }}
                 >
                   +
-                </Text>
+                </DefaultText>
               </Pressable>
             </View>
             <Pressable
@@ -132,7 +139,9 @@ const ZapocetTask = (props) => {
               }}
               style={styles.closeBtn}
             >
-              <Text style={styles.closeBtnTxt}>Završi proces</Text>
+              <DefaultText style={styles.closeBtnTxt}>
+                Završi proces
+              </DefaultText>
             </Pressable>
           </View>
         </View>
@@ -140,7 +149,7 @@ const ZapocetTask = (props) => {
     </View>
   );
 };
-
+// TODO: checkmark za ranije zapocet task, ne smeju da se preklapaju taskovi
 export default ZapocetTask;
 
 const styles = StyleSheet.create({

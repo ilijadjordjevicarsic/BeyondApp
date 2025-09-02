@@ -46,53 +46,48 @@ export async function dodajRadnoVreme(radnik) {
     return new Promise((resolve, reject) => {
       let d = new Date();
       let dateString = "";
-      switch (d.getMonth()) {
-        case 0:
-          dateString = "jan";
-          break;
-        case 1:
-          dateString = "feb";
-          break;
-        case 2:
-          dateString = "mar";
-          break;
-        case 3:
-          dateString = "apr";
-          break;
-        case 4:
-          dateString = "maj";
-          break;
-        case 5:
-          dateString = "jun";
-          break;
-        case 6:
-          dateString = "jul";
-          break;
-        case 7:
-          dateString = "avg";
-          break;
-        case 8:
-          dateString = "sep";
-          break;
-        case 9:
-          dateString = "okt";
-          break;
-        case 10:
-          dateString = "nov";
-          break;
-        case 11:
-          dateString = "dec";
-          break;
-      }
-      dateString += d.getFullYear();
+      // switch (d.getMonth()) {
+      //   case 0:
+      //     dateString = "jan";
+      //     break;
+      //   case 1:
+      //     dateString = "feb";
+      //     break;
+      //   case 2:
+      //     dateString = "mar";
+      //     break;
+      //   case 3:
+      //     dateString = "apr";
+      //     break;
+      //   case 4:
+      //     dateString = "maj";
+      //     break;
+      //   case 5:
+      //     dateString = "jun";
+      //     break;
+      //   case 6:
+      //     dateString = "jul";
+      //     break;
+      //   case 7:
+      //     dateString = "avg";
+      //     break;
+      //   case 8:
+      //     dateString = "sep";
+      //     break;
+      //   case 9:
+      //     dateString = "okt";
+      //     break;
+      //   case 10:
+      //     dateString = "nov";
+      //     break;
+      //   case 11:
+      //     dateString = "dec";
+      //     break;
+      // }
+      dateString += d.getMonth() + "." + d.getFullYear();
       radnik = JSON.parse(
         JSON.stringify(radnik, ["date", "id", "ime", "pocetak", "kraj"], 6)
       );
-      // console.log(dateString);
-      // console.log({
-      //   date: d.getDate() + "." + d.getMonth() + "." + d.getFullYear(),
-      //   ...radnik,
-      // });
       const docRef = addDoc(collection(db, dateString), {
         date: d.getDate() + "." + d.getMonth() + "." + d.getFullYear(),
         ...radnik,
