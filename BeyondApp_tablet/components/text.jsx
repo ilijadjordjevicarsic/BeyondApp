@@ -1,7 +1,7 @@
 import { fonts } from "../constants/fonts";
 import { Text } from "react-native";
 
-export const DefaultText = ({ children, style, ...rest }) => {
+export const DefaultText = ({ children, style={}, ...rest }) => {
   const { fontWeight = "normal", ...restStyle } = style;
 
   const fontMap = {

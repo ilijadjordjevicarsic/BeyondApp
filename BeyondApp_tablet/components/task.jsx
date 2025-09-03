@@ -8,12 +8,11 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
-  Text,
 } from "react-native";
 import { ACTIONS } from "../db/state";
 import { useStateContext } from "../db/state";
 import { Colors } from "../constants/colors";
-// import { DefaultText } from "./text";
+import { DefaultText } from "./text";
 
 // props = ime, source, procesi, item, osoba, key
 
@@ -48,7 +47,7 @@ const Task = (props) => {
         setModalVisible(!modalVisible);
       }}
     >
-      <Text style={styles.taskText}>{props.ime}</Text>
+      <DefaultText style={styles.taskText}>{props.ime}</DefaultText>
       <Image
         source={props.source}
         // source={require(item.source)}
@@ -61,19 +60,19 @@ const Task = (props) => {
           {(props.started != true && (
             <View style={styles.modal}>
               <View style={styles.naslovIExitBtnView}>
-                <Text style={styles.naslov}>{props.ime}</Text>
+                <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
                 <Pressable
                   style={styles.xBtnView}
                   onPress={() => {
                     setModalVisible(false);
                   }}
                 >
-                  <Text style={styles.xBtnText}>X</Text>
+                  <DefaultText style={styles.xBtnText}>X</DefaultText>
                 </Pressable>
               </View>
               <View style={styles.procesiView}>
                 {}
-                <Text>Procesi:</Text>
+                <DefaultText>Procesi:</DefaultText>
                 <View
                   style={{
                     flex: 1,
@@ -94,7 +93,7 @@ const Task = (props) => {
                         }}
                         key={item.id}
                       >
-                        <Text>{item.ime}</Text>
+                        <DefaultText>{item.ime}</DefaultText>
                       </Pressable>
                     );
                   })}
@@ -123,7 +122,7 @@ const Task = (props) => {
                     }
                   }}
                 >
-                  <Text style={styles.startBtnTxt}>Započni</Text>
+                  <DefaultText style={styles.startBtnTxt}>Započni</DefaultText>
                 </Pressable>
               </View>
             </View>
@@ -131,19 +130,19 @@ const Task = (props) => {
             (props.started === true && (
               <View style={styles.modal}>
                 <View style={styles.naslovIExitBtnView}>
-                  <Text style={styles.naslov}>{props.ime}</Text>
+                  <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
                   <Pressable
                     style={styles.xBtnView}
                     onPress={() => {
                       setModalVisible(false);
                     }}
                   >
-                    <Text style={styles.xBtnText}>X</Text>
+                    <DefaultText style={styles.xBtnText}>X</DefaultText>
                   </Pressable>
                 </View>
                 <View>
-                  <Text>Trajanje procesa: </Text>
-                  <Text>
+                  <DefaultText>Trajanje procesa: </DefaultText>
+                  <DefaultText>
                     {/* {new Date().getHours -
                       state.trenutniTaskovi.find(
                         (item) => item.taskId == props.taskId
@@ -156,7 +155,7 @@ const Task = (props) => {
                         ).pocetakMinut
                     )} */}
                     Hello
-                  </Text>
+                  </DefaultText>
                 </View>
               </View>
             ))}
