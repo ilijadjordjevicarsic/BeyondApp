@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "react-native";
 import { TextInput } from "react-native";
 import { DefaultText } from "./text";
+import { dodajZavrsenTask } from "../db/backend";
 
 const ZapocetTask = (props) => {
   const [elapsed, setElapsed] = useState({ hours: 0, minutes: 0 });
@@ -135,6 +136,8 @@ const ZapocetTask = (props) => {
             </View>
             <Pressable
               onPress={() => {
+                dodajZavrsenTask(props.trenutniTask, number);
+                // console.log("props: ", props);
                 setModalVisible(false);
               }}
               style={styles.closeBtn}
@@ -149,7 +152,7 @@ const ZapocetTask = (props) => {
     </View>
   );
 };
-// TODO: checkmark za ranije zapocet task, ne smeju da se preklapaju taskovi
+// TODO: checkmark za ranije zapocet task, ne smeju da se preklapaju taskovi, ako je 0 samo da se to pojavi
 export default ZapocetTask;
 
 const styles = StyleSheet.create({

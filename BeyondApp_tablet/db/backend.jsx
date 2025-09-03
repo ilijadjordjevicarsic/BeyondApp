@@ -5,7 +5,9 @@ import {
   where,
   getDocs,
   getDoc,
+  setDoc,
   addDoc,
+  doc,
 } from "firebase/firestore";
 
 export async function fetchRadnici() {
@@ -41,61 +43,78 @@ export async function fetchRadnici() {
   }
 }
 
+export async function dodajZavrsenTask(task, kolicina) {
+  try {
+    let d = new Date();
+    const fullDateString = `${d.getDate()}.${
+      d.getMonth() + 1
+    }.${d.getFullYear()}`;
+    const dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
+    let hours = d.getHours();
+    let minutes = d.getMinutes();
+    let seconds = d.getSeconds();
+
+    hours = hours < 10 ? "0" + hours : hours;
+    minutes = minutes < 10 ? "0" + minutes : minutes;
+    seconds = seconds < 10 ? "0" + seconds : seconds;
+
+    task = {
+      radnik_id: task.radnikId,
+      radnik_ime: task.radnikIme,
+      proces_id: task.taskId,
+      proces_ime: task.taskIme,
+      proizvod_ime: task.sirovinaIme,
+      pocetak: task.pocetakTaska,
+      kraj: `${hours}:${minutes}:${seconds}`,
+      kolicina: kolicina,
+    };
+    const docDateRef = doc(db, "reports", dateString);
+    const docSnap = await getDoc(docDateRef);
+    console.log("getDoc: ", docDateRef);
+    if (!docSnap.exists()) {
+      await setDoc(docDateRef, {});
+
+      console.log("Added doc");
+    }
+    // const docRef = addDoc(collection(db, "reports", dateString, "shifts"), {
+    //   datum: d.getDate() + "." + d.getMonth() + "." + d.getFullYear(),
+    //   ...radnik,
+    // });
+    const docRef = addDoc(collection(db, "reports", dateString, "tasks"), {
+      datum: fullDateString,
+      ...task,
+    });
+  } catch (err) {
+    console.log("dodajZavrseniTask error: ", err);
+  }
+}
+
 export async function dodajRadnoVreme(radnik) {
   try {
-    return new Promise((resolve, reject) => {
-      let d = new Date();
-      let dateString = "";
-      // switch (d.getMonth()) {
-      //   case 0:
-      //     dateString = "jan";
-      //     break;
-      //   case 1:
-      //     dateString = "feb";
-      //     break;
-      //   case 2:
-      //     dateString = "mar";
-      //     break;
-      //   case 3:
-      //     dateString = "apr";
-      //     break;
-      //   case 4:
-      //     dateString = "maj";
-      //     break;
-      //   case 5:
-      //     dateString = "jun";
-      //     break;
-      //   case 6:
-      //     dateString = "jul";
-      //     break;
-      //   case 7:
-      //     dateString = "avg";
-      //     break;
-      //   case 8:
-      //     dateString = "sep";
-      //     break;
-      //   case 9:
-      //     dateString = "okt";
-      //     break;
-      //   case 10:
-      //     dateString = "nov";
-      //     break;
-      //   case 11:
-      //     dateString = "dec";
-      //     break;
-      // }
-      dateString += d.getMonth() + "." + d.getFullYear();
-      radnik = JSON.parse(
-        JSON.stringify(radnik, ["date", "id", "ime", "pocetak", "kraj"], 6)
-      );
-      const docRef = addDoc(collection(db, dateString), {
-        date: d.getDate() + "." + d.getMonth() + "." + d.getFullYear(),
-        ...radnik,
-      });
+    let d = new Date();
+    let dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
+    console.log(radnik);
+    console.log(dateString);
+    radnik = JSON.parse(
+      JSON.stringify(radnik, ["datum", "id", "ime", "pocetak", "kraj"], 6)
+    );
+
+    const docDateRef = doc(db, "reports", dateString);
+    const docSnap = await getDoc(docDateRef);
+    console.log("getDoc: ", docDateRef);
+    if (!docSnap.exists()) {
+      await setDoc(docDateRef, {});
+
+      console.log("Added doc");
+    }
+
+    const docRef = addDoc(collection(db, "reports", dateString, "shifts"), {
+      datum: d.getDate() + "." + dateString,
+      ...radnik,
     });
-    resolve();
+
+    return docRef;
   } catch (err) {
     console.log(err);
-    reject(err);
   }
 }

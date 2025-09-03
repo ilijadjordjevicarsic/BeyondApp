@@ -12,7 +12,7 @@ export const DefaultText = ({ children, style, ...rest }) => {
   const resolvedFontFamily = fontMap[fontWeight] || fonts.defaultFont;
 
   return (
-    <Text style={[{ fontFamily: resolvedFontFamily },  restStyle]} {...rest}>
+    <Text style={[{ fontFamily: resolvedFontFamily }, restStyle]} {...rest}>
       {children}
     </Text>
   );

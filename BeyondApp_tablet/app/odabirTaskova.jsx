@@ -41,10 +41,6 @@ const OdabirTaskova = () => {
         <Pressable
           onPress={() => {
             setDugmici([true, false, false, false, false]);
-            // setProizvodnja(true);
-            // setPrerada(false);
-            // setPakovanje(false);
-            // setOstalo(false);
           }}
           style={[styles.btn, dugmici[0] && styles.btnSelected]}
         >
@@ -53,10 +49,6 @@ const OdabirTaskova = () => {
         <Pressable
           onPress={() => {
             setDugmici([false, true, false, false, false]);
-            // setProizvodnja(false);
-            // setPrerada(true);
-            // setPakovanje(false);
-            // setOstalo(false);
           }}
           style={[styles.btn, dugmici[1] && styles.btnSelected]}
         >
@@ -65,10 +57,6 @@ const OdabirTaskova = () => {
         <Pressable
           onPress={() => {
             setDugmici([false, false, true, false, false]);
-            // setProizvodnja(false);
-            // setPrerada(false);
-            // setPakovanje(true);
-            // setOstalo(false);
           }}
           style={[styles.btn, dugmici[2] && styles.btnSelected]}
         >
