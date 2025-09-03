@@ -12,11 +12,28 @@ import { DefaultText } from "../components/text";
 const OdabirTaskova = () => {
   const { state, dispatch } = useStateContext();
 
-  const [dugmici, setDugmici] = useState([true, false, false, false]);
+  const hasPendingTask = state.trenutniTaskovi.some(
+    (item) => item.radnikId === state.trenutniRadnik.id
+  );
+  const initialDugmici = hasPendingTask
+    ? [false, false, false, false, true]
+    : [false, true, false, false, false];
+
+  const [dugmici, setDugmici] = useState(initialDugmici);
 
   const navigation = useNavigation();
 
   const [pendingTasks, setPendingTasks] = useState(false);
+
+  const noviTask = () => {
+    setPendingTasks(true);
+    setDugmici([false, false, false, false, true]);
+  };
+
+  const gotovTask = () => {
+    setPendingTasks(false);
+    setDugmici([false, true, false, false, false]);
+  };
 
   useEffect(() => {
     // Function to check for pending tasks
@@ -38,39 +55,47 @@ const OdabirTaskova = () => {
   return (
     <View style={styles.container}>
       <View id="dugmici" style={styles.btnView}>
-        <Pressable
-          onPress={() => {
-            setDugmici([true, false, false, false, false]);
-          }}
-          style={[styles.btn, dugmici[0] && styles.btnSelected]}
-        >
-          <DefaultText style={styles.btnText}>Proizvodnja</DefaultText>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setDugmici([false, true, false, false, false]);
-          }}
-          style={[styles.btn, dugmici[1] && styles.btnSelected]}
-        >
-          <DefaultText style={styles.btnText}>Prerada</DefaultText>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setDugmici([false, false, true, false, false]);
-          }}
-          style={[styles.btn, dugmici[2] && styles.btnSelected]}
-        >
-          <DefaultText style={styles.btnText}>Pakovanje</DefaultText>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setDugmici([false, false, false, true, false]);
-          }}
-          style={[styles.btn, dugmici[3] && styles.btnSelected]}
-        >
-          <DefaultText style={styles.btnText}>Ostalo</DefaultText>
-        </Pressable>
-        {pendingTasks && (
+        {!pendingTasks && (
+          <Pressable
+            onPress={() => {
+              setDugmici([true, false, false, false, false]);
+            }}
+            style={[styles.btn, dugmici[0] && styles.btnSelected]}
+          >
+            <DefaultText style={styles.btnText}>Proizvodnja</DefaultText>
+          </Pressable>
+        )}
+        {!pendingTasks && (
+          <Pressable
+            onPress={() => {
+              setDugmici([false, true, false, false, false]);
+            }}
+            style={[styles.btn, dugmici[1] && styles.btnSelected]}
+          >
+            <DefaultText style={styles.btnText}>Prerada</DefaultText>
+          </Pressable>
+        )}
+        {!pendingTasks && (
+          <Pressable
+            onPress={() => {
+              setDugmici([false, false, true, false, false]);
+            }}
+            style={[styles.btn, dugmici[2] && styles.btnSelected]}
+          >
+            <DefaultText style={styles.btnText}>Pakovanje</DefaultText>
+          </Pressable>
+        )}
+        {!pendingTasks && (
+          <Pressable
+            onPress={() => {
+              setDugmici([false, false, false, true, false]);
+            }}
+            style={[styles.btn, dugmici[3] && styles.btnSelected]}
+          >
+            <DefaultText style={styles.btnText}>Ostalo</DefaultText>
+          </Pressable>
+        )}
+        {/* {pendingTasks && (
           <Pressable
             onPress={() => {
               setDugmici([false, false, false, false, true]);
@@ -85,15 +110,15 @@ const OdabirTaskova = () => {
               Započeto
             </DefaultText>
           </Pressable>
-        )}
+        )} */}
       </View>
 
       <ScrollView
         id="selekcija"
-        style={[styles.taskView, dugmici[4] && { width: "90%" }]}
+        style={[styles.taskView, pendingTasks && { width: "90%" }]}
         contentContainerStyle={[
           styles.taskViewList,
-          dugmici[4] && { flexDirection: "column" },
+          pendingTasks && { flexDirection: "column" },
         ]}
       >
         {dugmici[1] &&
@@ -106,11 +131,11 @@ const OdabirTaskova = () => {
                 item={item}
                 osoba={state.trenutniRadnik}
                 key={item.id}
-                callback={setPendingTasks}
+                callback={noviTask}
               ></Task>
             );
           })}
-        {dugmici[4] &&
+        {pendingTasks &&
           // state.trenutniTaskovi.map((task) => {
           //   let item = 0;
           //   // TODO promeniti ovde vrednosti ID za task da bi fittovalo u vrednosti za sve procese, tipa 1000, 1001,... je proizvodnja; 2000, 20001 je prerada...
@@ -180,6 +205,7 @@ const OdabirTaskova = () => {
                     <ZapocetTask
                       trenutniTask={item}
                       key={item.taskId}
+                      callback={gotovTask}
                     ></ZapocetTask>
                   );
                 }

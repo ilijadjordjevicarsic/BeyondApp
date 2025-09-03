@@ -17,18 +17,14 @@ export async function fetchRadnici() {
       getDocs(fetch)
         .then((snapshot) => {
           let radnici = [];
-          //   console.log(1);
           snapshot.docs.forEach((pod, i) => {
             let data = pod.data();
-            // console.log("Podaci", data);
 
             radnici.push({
               id: pod.id,
               ime: data.ime,
             });
           });
-          //   console.log(...radnici);
-          //   console.log("Uspesno");
           resolve(radnici);
         })
         .catch((err) => {
@@ -70,20 +66,22 @@ export async function dodajZavrsenTask(task, kolicina) {
     };
     const docDateRef = doc(db, "reports", dateString);
     const docSnap = await getDoc(docDateRef);
-    console.log("getDoc: ", docDateRef);
     if (!docSnap.exists()) {
       await setDoc(docDateRef, {});
-
-      console.log("Added doc");
     }
     // const docRef = addDoc(collection(db, "reports", dateString, "shifts"), {
     //   datum: d.getDate() + "." + d.getMonth() + "." + d.getFullYear(),
     //   ...radnik,
     // });
-    const docRef = addDoc(collection(db, "reports", dateString, "tasks"), {
-      datum: fullDateString,
-      ...task,
-    });
+    const docRef = await addDoc(
+      collection(db, "reports", dateString, "tasks"),
+      {
+        datum: fullDateString,
+        ...task,
+      }
+    );
+
+    return docRef;
   } catch (err) {
     console.log("dodajZavrseniTask error: ", err);
   }
@@ -93,19 +91,14 @@ export async function dodajRadnoVreme(radnik) {
   try {
     let d = new Date();
     let dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
-    console.log(radnik);
-    console.log(dateString);
     radnik = JSON.parse(
       JSON.stringify(radnik, ["datum", "id", "ime", "pocetak", "kraj"], 6)
     );
 
     const docDateRef = doc(db, "reports", dateString);
     const docSnap = await getDoc(docDateRef);
-    console.log("getDoc: ", docDateRef);
     if (!docSnap.exists()) {
       await setDoc(docDateRef, {});
-
-      console.log("Added doc");
     }
 
     const docRef = addDoc(collection(db, "reports", dateString, "shifts"), {

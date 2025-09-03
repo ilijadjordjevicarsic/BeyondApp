@@ -62,7 +62,6 @@ export const reducer = (state, action) => {
     }
     case ACTIONS.TASK_START: {
       state.lastActionResult = null;
-      console.log("lastActionResult is ", state.lastActionResult);
       let flag = 0;
       if (state.trenutniTaskovi.length !== 0) {
         flag = 1;
@@ -102,13 +101,18 @@ export const reducer = (state, action) => {
         ],
       };
       temp.trenutniTaskovi.sort((a, b) => a.taskId.localeCompare(b.taskId));
-      console.log(temp);
       return temp;
-      // console.log(temp);
     }
     case ACTIONS.ENTER_TASK: {
       let temp = { ...state, trenutniRadnik: action.trenutniRadnik };
       return temp;
+    }
+    case ACTIONS.TASK_END: {
+      let temp = state.trenutniTaskovi.filter(
+        (item) => item != action.trenutniTask
+      );
+      let tempState = { ...state, trenutniTaskovi: temp };
+      return tempState;
     }
     default:
       throw new Error("Unhandled action type: " + action.type);

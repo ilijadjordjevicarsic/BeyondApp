@@ -8,15 +8,33 @@ import { Modal } from "react-native";
 import { TextInput } from "react-native";
 import { DefaultText } from "./text";
 import { dodajZavrsenTask } from "../db/backend";
+import { useStateContext } from "../db/state";
+import { ACTIONS } from "../db/state";
 
 const ZapocetTask = (props) => {
+  const { state, dispatch } = useStateContext();
   const [elapsed, setElapsed] = useState({ hours: 0, minutes: 0 });
   const [modalVisible, setModalVisible] = useState(false);
   const [number, setNumber] = useState(0);
+  const [bypassZero, setBypassZero] = useState(false);
 
   // Example start time: 9:30
   const startHour = props.trenutniTask.pocetakSat;
   const startMinute = props.trenutniTask.pocetakMinut;
+
+  const zavrsiTask = () => {
+    dodajZavrsenTask(props.trenutniTask, number).then((response) => {
+      if (response !== undefined) {
+        let action = {
+          type: ACTIONS.TASK_END,
+          trenutniTask: props.trenutniTask,
+        };
+        dispatch(action);
+        props.callback();
+      }
+    });
+  };
+
   const updateElapsed = () => {
     const now = new Date();
     const startTime = new Date();
@@ -92,7 +110,9 @@ const ZapocetTask = (props) => {
               }}
             >
               <Pressable
-                onPress={() => setNumber(number - 1)}
+                onPress={() => {
+                  if (number !== 0) setNumber(number - 1);
+                }}
                 style={[
                   styles.counterBtn,
                   { borderTopLeftRadius: 15, borderBottomLeftRadius: 15 },
@@ -112,7 +132,9 @@ const ZapocetTask = (props) => {
               <TextInput
                 style={styles.input}
                 value={number.toString()}
-                onChangeText={(text) => setNumber(Number(text))}
+                onEndEditing={(text) => {
+                  if (text >= 0) setNumber(Number(text));
+                }}
                 keyboardType="numeric"
               ></TextInput>
               <Pressable
@@ -136,9 +158,14 @@ const ZapocetTask = (props) => {
             </View>
             <Pressable
               onPress={() => {
-                dodajZavrsenTask(props.trenutniTask, number);
-                // console.log("props: ", props);
-                setModalVisible(false);
+                if (number != 0) {
+                  zavrsiTask();
+                  setModalVisible(false);
+                } else {
+                  if (!bypassZero) {
+                    setBypassZero(true);
+                  }
+                }
               }}
               style={styles.closeBtn}
             >

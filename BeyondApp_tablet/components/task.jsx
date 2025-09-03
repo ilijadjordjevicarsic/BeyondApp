@@ -24,7 +24,6 @@ const Task = (props) => {
   const { state, dispatch } = useStateContext();
 
   let task_start = (radnikId, radnikIme, sirovinaIme, taskIme, taskId) => {
-    console.log(props);
     let action = {
       type: ACTIONS.TASK_START,
       radnikId: radnikId,
@@ -36,7 +35,7 @@ const Task = (props) => {
     dispatch(action);
     if (state.lastActionResult != -1) {
       setModalVisible(false);
-      props.callback(true);
+      props.callback();
     } else {
       Alert.alert("Greška", "Ne možete započeti isti proces dva puta");
     }
@@ -92,7 +91,6 @@ const Task = (props) => {
                         ]}
                         onPress={() => {
                           setBtnPressed(item.id);
-                          console.log(item.id);
                         }}
                         key={item.id}
                       >
@@ -115,7 +113,6 @@ const Task = (props) => {
                       let proces = props.procesi.find(
                         (item) => item.id === btnPressed
                       );
-                      console.log(proces);
                       task_start(
                         props.osoba.id,
                         props.osoba.ime,
