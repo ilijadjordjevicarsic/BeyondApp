@@ -12,10 +12,10 @@ using System.Windows.Controls;
 
 namespace BeyondApp_windows
 {
-    internal class FireStoreConnection
+    internal class FireStoreService
     {
         FirestoreDb db;
-        public FireStoreConnection() {
+        public FireStoreService() {
             var jsonString = File.ReadAllText("key.json");
             var builder = new FirestoreClientBuilder { JsonCredentials = jsonString };
             db = FirestoreDb.Create("beyondapp27", builder.Build());

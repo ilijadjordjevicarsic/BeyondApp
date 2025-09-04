@@ -28,13 +28,13 @@ namespace BeyondApp_windows
         }
         private async void ChangeDoc(string oldId,string newId)
         {
-            FireStoreConnection connection = new FireStoreConnection();
+            FireStoreService connection = new FireStoreService();
             await connection.RenameDocumentWithSubcollectionsAsync("reports",oldId,newId);
 
         }
         private async void LoadReports()
         {
-            FireStoreConnection connection = new FireStoreConnection();
+            FireStoreService connection = new FireStoreService();
             var reports = await connection.GetReportsAsync();
 
             foreach (var report in reports)
@@ -44,7 +44,7 @@ namespace BeyondApp_windows
         }
         private async void LoadWorkers()
         {
-            FireStoreConnection connection = new FireStoreConnection();
+            FireStoreService connection = new FireStoreService();
             var workers = await connection.GetWorkersAsync();
 
             foreach (var worker in workers)
@@ -55,7 +55,7 @@ namespace BeyondApp_windows
         private async void TestTasks(Report selectedReport)
         {
 
-            FireStoreConnection connection = new FireStoreConnection();
+            FireStoreService connection = new FireStoreService();
             List<Done_Task> tasks = await connection.GetTasksDoneForMonthAsync(selectedReport.Id);
 
             List<Shift> shifts = await connection.GetShiftsForMonthAsync(selectedReport.Id);
