@@ -1,7 +1,7 @@
 field			type
 
 
-datum			number
+datum			string
 kraj			string
 pocetak		string
 radnik_ime		string

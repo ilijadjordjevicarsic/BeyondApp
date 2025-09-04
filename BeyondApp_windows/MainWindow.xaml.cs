@@ -56,7 +56,9 @@ namespace BeyondApp_windows
         {
 
             FireStoreConnection connection = new FireStoreConnection();
-            List<Done_Task> tasks = await connection.GetTasksDoneAsync(selectedReport.Id);
+            List<Done_Task> tasks = await connection.GetTasksDoneForMonthAsync(selectedReport.Id);
+
+            List<Shift> shifts = await connection.GetShiftsForMonthAsync(selectedReport.Id);
         }
         private void GenerateTableBtn_Click(object sender, RoutedEventArgs e)
         {
@@ -78,7 +80,6 @@ namespace BeyondApp_windows
             if (saveDialog.ShowDialog() == true)
             {
                 FileWriter.WriteReportToExcel(selectedReport, saveDialog.FileName);
-                TestTasks(selectedReport);
                 MessageBox.Show($"Izveštaj za {selectedReport.Id} je sačuvan u {saveDialog.FileName}");
             }
         }

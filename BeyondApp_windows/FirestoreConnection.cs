@@ -27,7 +27,7 @@ namespace BeyondApp_windows
 
             return reports;
         }
-        public async Task<List<Done_Task>> GetTasksDoneAsync(string month)
+        public async Task<List<Done_Task>> GetTasksDoneForMonthAsync(string month)
         {
             var snapshot = await db.Collection("reports").Document(month).Collection("tasks").GetSnapshotAsync();
             var tasks = snapshot.Documents.Where(doc=>doc.ContainsField("datum") &&doc.ContainsField("kolicina") && doc.ContainsField("proizvod_ime") &&
@@ -38,6 +38,16 @@ namespace BeyondApp_windows
                 , doc.GetValue<string>("radnik_ime"), doc.GetValue<string>("radnik_id"))).ToList();
             
             return tasks;
+        }
+        public async Task<List<Shift>> GetShiftsForMonthAsync(string month)
+        {
+            var snapshot = await db.Collection("reports").Document(month).Collection("shifts").GetSnapshotAsync();
+            var shifts = snapshot.Documents.Where(doc => doc.ContainsField("datum") && 
+            doc.ContainsField("kraj") && doc.ContainsField("pocetak")&& doc.ContainsField("radnik_ime") && doc.ContainsField("radnik_id"))
+                .Select(doc => new Shift(doc.Id, doc.GetValue<string>("datum"), doc.GetValue<string>("kraj"), doc.GetValue<string>("pocetak")
+                , doc.GetValue<string>("radnik_ime"), doc.GetValue<string>("radnik_id"))).ToList();
+
+            return shifts;
         }
         public async Task<List<Worker>> GetWorkersAsync()
         {
