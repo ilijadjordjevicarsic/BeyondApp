@@ -5,11 +5,13 @@ import StateManager from "../db/state";
 import { useFonts } from 'expo-font';
 import { fonts} from "../constants/fonts";
 const RootLayout = () => {
-  const [fontsLoaded] = useFonts({
-    'Quicksand': require('../assets/fonts/Quicksand.ttf'),
-    
-    'Quicksand-bold': require('../assets/fonts/Quicksand_Bold.otf')
-     });
+const [fontsLoaded] = useFonts({
+  'Quicksand-Light': require('../assets/fonts/Quicksand-Light.ttf'),
+  'Quicksand-Regular': require('../assets/fonts/Quicksand-Regular.ttf'),
+  'Quicksand-Medium': require('../assets/fonts/Quicksand-Medium.ttf'),
+  'Quicksand-SemiBold': require('../assets/fonts/Quicksand-SemiBold.ttf'),
+  'Quicksand-Bold': require('../assets/fonts/Quicksand-Bold.ttf'),
+});
    if (!fontsLoaded) {
     return null;
   }

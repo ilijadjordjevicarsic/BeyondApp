@@ -18,7 +18,7 @@ namespace BeyondApp_windows
             InitializeComponent();
             ReportsListBox.ItemsSource = reportList;
             WorkerListBox.ItemsSource = workerList;
-            //LoadFromDb();
+            LoadFromDb();
         }
         private void LoadFromDb()
         {
