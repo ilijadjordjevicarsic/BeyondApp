@@ -1,12 +1,12 @@
 field			type
 
 
-day			number
-quantity		number
-item_name		string
-end_time		string
-start_time		string
-task_id			string
-task_name		string
-worker_id		string
-worker_name		string
+datum			string
+kolicina		number
+proizvod_ime	string
+kraj			string
+pocetak		string
+proces_id		string
+proces_ime		string
+radnik_ime		string
+radnik_id		string

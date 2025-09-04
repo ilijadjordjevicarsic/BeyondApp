@@ -9,34 +9,29 @@ namespace BeyondApp_windows.Models
 {
     internal class Done_Task
     {
-        private TimeOnly startTime,endTime;
         public string Id { get; set; }
-        public DateOnly Date { get; set; }
-        public TimeOnly Start_time { get { return startTime; } }
-        public TimeOnly End_time { get { return endTime; } }
-        public string Item_name {  get; set; }
-        public string Worker_id {  get; set; }
-        public string Task_id {  get; set; }
-        public string Worker_name {  get; set; }
-        public int Quantity {  get; set; }
-        public Done_Task(string id, int day,int month,int year,string start_time,string end_time,
-            string item_name,string worker_id,string task_id,string worker_name,int quantity)
+        public string Datum { get; set; }
+        public int Kolicina { get; set; }
+        public string Proizvod_ime {  get; set; }
+        public string Kraj {  get; set; }
+        public string Pocetak { get; set; }
+        public string Proces_id {  get; set; }
+        public string Proces_ime { get; set; }
+        public string Radnik_ime {  get; set; }
+        public string Radnik_id { get; set; }
+        public Done_Task(string id, string datum, int kolicina, string proizvod_ime,string kraj,string pocetak,string proces_id,string proces_ime,
+            string radnik_ime,string radnik_id)
         {
             Id = id;
-            Date= new DateOnly(year,month,day);
-            if (!TimeOnly.TryParse(start_time, out startTime))
-            {
-                throw new FormatException($"Invalid time format: '{start_time}'");
-            }
-            if (!TimeOnly.TryParse(end_time, out endTime))
-            {
-                throw new FormatException($"Invalid time format: '{end_time}'");
-            }
-            Item_name= item_name;
-            Worker_id= worker_id;
-            Task_id= task_id;
-            Worker_name= worker_name;
-            Quantity = quantity;
+            Datum = datum;
+            Kolicina = kolicina;
+            Proizvod_ime = proizvod_ime;
+            Kraj = kraj;
+            Pocetak = pocetak;
+            Proces_id = proces_id;
+            Proces_ime = proces_ime;
+            Radnik_id = radnik_id;
+            Radnik_ime=radnik_ime;
         }
 
     }

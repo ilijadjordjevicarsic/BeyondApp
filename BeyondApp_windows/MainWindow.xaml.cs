@@ -52,6 +52,12 @@ namespace BeyondApp_windows
                 workerList.Add(worker);
             }
         }
+        private async void TestTasks(Report selectedReport)
+        {
+
+            FireStoreConnection connection = new FireStoreConnection();
+            List<Done_Task> tasks = await connection.GetTasksDoneAsync(selectedReport.Id);
+        }
         private void GenerateTableBtn_Click(object sender, RoutedEventArgs e)
         {
             Report selectedReport = ReportsListBox.SelectedItem as Report;
@@ -72,6 +78,7 @@ namespace BeyondApp_windows
             if (saveDialog.ShowDialog() == true)
             {
                 FileWriter.WriteReportToExcel(selectedReport, saveDialog.FileName);
+                TestTasks(selectedReport);
                 MessageBox.Show($"Izveštaj za {selectedReport.Id} je sačuvan u {saveDialog.FileName}");
             }
         }

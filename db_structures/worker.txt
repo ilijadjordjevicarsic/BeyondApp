@@ -1,5 +1,4 @@
 field			type
 
 
-name			string
-salary?			number
+ime			string
