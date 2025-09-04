@@ -69,10 +69,6 @@ export async function dodajZavrsenTask(task, kolicina) {
     if (!docSnap.exists()) {
       await setDoc(docDateRef, {});
     }
-    // const docRef = addDoc(collection(db, "reports", dateString, "shifts"), {
-    //   datum: d.getDate() + "." + d.getMonth() + "." + d.getFullYear(),
-    //   ...radnik,
-    // });
     const docRef = await addDoc(
       collection(db, "reports", dateString, "tasks"),
       {
@@ -90,10 +86,15 @@ export async function dodajZavrsenTask(task, kolicina) {
 export async function dodajRadnoVreme(radnik) {
   try {
     let d = new Date();
+
     let dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
-    radnik = JSON.parse(
-      JSON.stringify(radnik, ["datum", "id", "ime", "pocetak", "kraj"], 6)
-    );
+    radnik = {
+      datum: d.getDate() + "." + dateString,
+      radnik_id: radnik.id,
+      radnik_ime: radnik.ime,
+      kraj: radnik.kraj,
+      pocetak: radnik.pocetak,
+    };
 
     const docDateRef = doc(db, "reports", dateString);
     const docSnap = await getDoc(docDateRef);
@@ -101,10 +102,10 @@ export async function dodajRadnoVreme(radnik) {
       await setDoc(docDateRef, {});
     }
 
-    const docRef = addDoc(collection(db, "reports", dateString, "shifts"), {
-      datum: d.getDate() + "." + dateString,
-      ...radnik,
-    });
+    const docRef = addDoc(
+      collection(db, "reports", dateString, "shifts"),
+      radnik
+    );
 
     return docRef;
   } catch (err) {

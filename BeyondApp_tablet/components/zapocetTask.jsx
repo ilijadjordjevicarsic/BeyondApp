@@ -24,16 +24,23 @@ const ZapocetTask = (props) => {
   const startMinute = props.trenutniTask.pocetakMinut;
 
   const zavrsiTask = () => {
-    dodajZavrsenTask(props.trenutniTask, number).then((response) => {
-      if (response !== undefined) {
-        let action = {
-          type: ACTIONS.TASK_END,
-          trenutniTask: props.trenutniTask,
-        };
-        dispatch(action);
-        props.callback();
-      }
-    });
+    // dodajZavrsenTask(props.trenutniTask, number).then((response) => {
+    //   if (response !== undefined) {
+    //     let action = {
+    //       type: ACTIONS.TASK_END,
+    //       trenutniTask: props.trenutniTask,
+    //     };
+    //     dispatch(action);
+    //     props.callback();
+    //   }
+    // });
+    let action = {
+      type: ACTIONS.TASK_END,
+      trenutniTask: props.trenutniTask,
+      number: number,
+    };
+    dispatch(action);
+    props.callback();
   };
 
   const updateElapsed = () => {
@@ -169,9 +176,7 @@ const ZapocetTask = (props) => {
                 </DefaultText>
                 <Pressable
                   onPress={() => {
-                    console.log("Before change: ", willBypassZero);
                     setWillBypassZero(!willBypassZero);
-                    console.log(willBypassZero);
                   }}
                   style={[
                     styles.safetyNetBtn,
@@ -218,7 +223,6 @@ const ZapocetTask = (props) => {
     </View>
   );
 };
-// TODO: checkmark za ranije zapocet task, ne smeju da se preklapaju taskovi, ako je 0 samo da se to pojavi
 export default ZapocetTask;
 
 const styles = StyleSheet.create({

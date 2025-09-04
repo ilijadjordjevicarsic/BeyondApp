@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import { useReducer } from "react";
 import radnici from "./radnici";
 import { Timestamp } from "firebase/firestore";
-import { dodajRadnoVreme } from "./backend";
+import { dodajRadnoVreme, dodajZavrsenTask } from "./backend";
 import { Alert } from "react-native";
 
 export const ACTIONS = {
@@ -108,6 +108,7 @@ export const reducer = (state, action) => {
       return temp;
     }
     case ACTIONS.TASK_END: {
+      dodajZavrsenTask(action.trenutniTask, action.number);
       let temp = state.trenutniTaskovi.filter(
         (item) => item != action.trenutniTask
       );

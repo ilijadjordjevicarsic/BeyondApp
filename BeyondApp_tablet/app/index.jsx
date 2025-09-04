@@ -21,8 +21,19 @@ const Home = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [trenutnaOsoba, setTrenutnaOsoba] = useState({});
 
-  async function krajRadnogVremena(id) {
-    let action = { type: ACTIONS.RV_END, id: id };
+  async function krajRadnogVremena(radnik_id) {
+    let action = { type: ACTIONS.RV_END, id: radnik_id };
+    let tempTrenutniTask = state.trenutniTaskovi.find(
+      (item) => item.radnikId == radnik_id
+    );
+    if (tempTrenutniTask != undefined) {
+      let actionOther = {
+        type: ACTIONS.TASK_END,
+        trenutniTask: tempTrenutniTask,
+        number: 0,
+      };
+      dispatch(actionOther);
+    }
     dispatch(action);
   }
 
@@ -46,7 +57,9 @@ const Home = () => {
                   });
                 }}
               >
-                <DefaultText style={styles.radnikListText}>{radnik.ime}</DefaultText>
+                <DefaultText style={styles.radnikListText}>
+                  {radnik.ime}
+                </DefaultText>
 
                 {/* Dugme za kraj radnog vremena */}
                 <Pressable
@@ -73,7 +86,7 @@ const Home = () => {
           router.push("/unosRadnika");
         }}
       >
-        <DefaultText  style={styles.dodajBtnText}>
+        <DefaultText style={styles.dodajBtnText}>
           Dodaj novog radnika
         </DefaultText>
       </Pressable>
