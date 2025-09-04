@@ -16,7 +16,8 @@ const ZapocetTask = (props) => {
   const [elapsed, setElapsed] = useState({ hours: 0, minutes: 0 });
   const [modalVisible, setModalVisible] = useState(false);
   const [number, setNumber] = useState(0);
-  const [bypassZero, setBypassZero] = useState(false);
+  const [willBypassZero, setWillBypassZero] = useState(false);
+  const [isZero, setIsZero] = useState(false);
 
   // Example start time: 9:30
   const startHour = props.trenutniTask.pocetakSat;
@@ -138,7 +139,11 @@ const ZapocetTask = (props) => {
                 keyboardType="numeric"
               ></TextInput>
               <Pressable
-                onPress={() => setNumber(parseInt(number) + 1)}
+                onPress={() => {
+                  setNumber(parseInt(number) + 1);
+                  setIsZero(false);
+                  setWillBypassZero(false);
+                }}
                 style={[
                   styles.counterBtn,
                   { borderTopRightRadius: 15, borderBottomRightRadius: 15 },
@@ -156,18 +161,52 @@ const ZapocetTask = (props) => {
                 </DefaultText>
               </Pressable>
             </View>
+
+            {isZero && (
+              <View style={styles.safetyNetView}>
+                <DefaultText style={styles.safetyNetTxt}>
+                  Da li ste sigurni da želite da unesete količinu 0?
+                </DefaultText>
+                <Pressable
+                  onPress={() => {
+                    console.log("Before change: ", willBypassZero);
+                    setWillBypassZero(!willBypassZero);
+                    console.log(willBypassZero);
+                  }}
+                  style={[
+                    styles.safetyNetBtn,
+                    !willBypassZero && {
+                      backgroundColor: "lightgray",
+                      borderColor: "grey",
+                    },
+                  ]}
+                >
+                  {willBypassZero && (
+                    <DefaultText style={styles.tick}>✓</DefaultText>
+                  )}
+                </Pressable>
+              </View>
+            )}
             <Pressable
               onPress={() => {
                 if (number != 0) {
                   zavrsiTask();
                   setModalVisible(false);
                 } else {
-                  if (!bypassZero) {
-                    setBypassZero(true);
+                  if (!isZero) {
+                    setIsZero(true);
+                  } else if (willBypassZero) {
+                    zavrsiTask();
+                    setModalVisible(false);
                   }
                 }
               }}
-              style={styles.closeBtn}
+              style={({ pressed }) => [
+                styles.closeBtn,
+                pressed
+                  ? { backgroundColor: Colors.darkGreen }
+                  : { backgroundColor: Colors.lightGreen },
+              ]}
             >
               <DefaultText style={styles.closeBtnTxt}>
                 Završi proces
@@ -304,5 +343,30 @@ const styles = StyleSheet.create({
     color: "white",
     fontSize: 20,
     fontWeight: "bold",
+  },
+  safetyNetTxt: {
+    color: "red",
+  },
+  safetyNetView: {
+    flexDirection: "row",
+    justifyContent: "space-evenly",
+    alignItems: "center",
+    width: "50%",
+  },
+  safetyNetBtn: {
+    minWidth: 30,
+    minHeight: 30,
+    padding: 5,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: Colors.lightGreen,
+    borderColor: Colors.darkGreen,
+    borderWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  tick: {
+    textAlign: "center",
+    textAlignVertical: "center",
   },
 });

@@ -6,6 +6,7 @@ export const Colors = StyleSheet.create({
   darkBlue: "#204270",
   green: "#07C566",
   lightGreen: "#95BF74",
+  darkGreen: "#659b5e",
   darkRed: "#66101F",
   lightRed: "#984447",
 });

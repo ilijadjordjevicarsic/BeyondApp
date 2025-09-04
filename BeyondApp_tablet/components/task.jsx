@@ -57,108 +57,79 @@ const Task = (props) => {
       />
       <Modal visible={modalVisible} transparent={true} animationType="slide">
         <ScrollView contentContainerStyle={{ alignItems: "center" }}>
-          {(props.started != true && (
-            <View style={styles.modal}>
-              <View style={styles.naslovIExitBtnView}>
-                <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
-                <Pressable
-                  style={styles.xBtnView}
-                  onPress={() => {
-                    setModalVisible(false);
-                  }}
-                >
-                  <DefaultText style={styles.xBtnText}>X</DefaultText>
-                </Pressable>
-              </View>
-              <View style={styles.procesiView}>
-                {}
-                <DefaultText>Procesi:</DefaultText>
-                <View
-                  style={{
-                    flex: 1,
-                    flexDirection: "column",
-                    marginLeft: 25,
-                    alignItems: "center",
-                  }}
-                >
-                  {props.procesi.map((item) => {
-                    return (
-                      <Pressable
-                        style={[
-                          styles.btnNotSelected,
-                          btnPressed == item.id && styles.btnSelected,
-                        ]}
-                        onPress={() => {
-                          setBtnPressed(item.id);
-                        }}
-                        key={item.id}
+          <View style={styles.modal}>
+            <View style={styles.naslovIExitBtnView}>
+              <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
+              <Pressable
+                style={styles.xBtnView}
+                onPress={() => {
+                  setModalVisible(false);
+                }}
+              >
+                <DefaultText style={styles.xBtnText}>X</DefaultText>
+              </Pressable>
+            </View>
+            <View style={styles.procesiView}>
+              <DefaultText style={{ fontSize: 23, marginRight: -10 }}>
+                Procesi:
+              </DefaultText>
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: "column",
+                  marginLeft: 25,
+                  alignItems: "center",
+                }}
+              >
+                {props.procesi.map((item) => {
+                  return (
+                    <Pressable
+                      style={[
+                        styles.btnNotSelected,
+                        btnPressed == item.id && styles.btnSelected,
+                      ]}
+                      onPress={() => {
+                        setBtnPressed(item.id);
+                      }}
+                      key={item.id}
+                    >
+                      <DefaultText
+                        style={{ fontSize: 16, fontWeight: "normal" }}
                       >
-                        <DefaultText>{item.ime}</DefaultText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-              <View id="start" style={styles.startBtnView}>
-                <Pressable
-                  style={styles.startBtn}
-                  onPress={() => {
-                    if (btnPressed == 0) {
-                      Alert.alert(
-                        "Proces nije odabran",
-                        "Molimo odaberite proces!"
-                      );
-                    } else {
-                      let proces = props.procesi.find(
-                        (item) => item.id === btnPressed
-                      );
-                      task_start(
-                        props.osoba.id,
-                        props.osoba.ime,
-                        props.ime,
-                        proces.ime,
-                        proces.id
-                      );
-                    }
-                  }}
-                >
-                  <DefaultText style={styles.startBtnTxt}>Započni</DefaultText>
-                </Pressable>
+                        {item.ime}
+                      </DefaultText>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
-          )) ||
-            (props.started === true && (
-              <View style={styles.modal}>
-                <View style={styles.naslovIExitBtnView}>
-                  <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
-                  <Pressable
-                    style={styles.xBtnView}
-                    onPress={() => {
-                      setModalVisible(false);
-                    }}
-                  >
-                    <DefaultText style={styles.xBtnText}>X</DefaultText>
-                  </Pressable>
-                </View>
-                <View>
-                  <DefaultText>Trajanje procesa: </DefaultText>
-                  <DefaultText>
-                    {/* {new Date().getHours -
-                      state.trenutniTaskovi.find(
-                        (item) => item.taskId == props.taskId
-                      ).pocetakSat}{" "}
-                    :{" "}
-                    {Math.abs(
-                      new Date().getMinutes() -
-                        state.trenutniTaskovi.find(
-                          (item) => item.id == props.taskId
-                        ).pocetakMinut
-                    )} */}
-                    Hello
-                  </DefaultText>
-                </View>
-              </View>
-            ))}
+            <View id="start" style={styles.startBtnView}>
+              <Pressable
+                style={styles.startBtn}
+                onPress={() => {
+                  if (btnPressed == 0) {
+                    Alert.alert(
+                      "Proces nije odabran",
+                      "Molimo odaberite proces!"
+                    );
+                  } else {
+                    let proces = props.procesi.find(
+                      (item) => item.id === btnPressed
+                    );
+                    task_start(
+                      props.osoba.id,
+                      props.osoba.ime,
+                      props.ime,
+                      proces.ime,
+                      proces.id
+                    );
+                  }
+                }}
+              >
+                <DefaultText style={styles.startBtnTxt}>Započni</DefaultText>
+              </Pressable>
+            </View>
+          </View>
         </ScrollView>
       </Modal>
     </Pressable>
@@ -250,6 +221,7 @@ const styles = StyleSheet.create({
   startBtnTxt: {
     color: "white",
     fontSize: 20,
+    fontWeight: "bold",
   },
   naslovIExitBtnView: {
     flexDirection: "row",
