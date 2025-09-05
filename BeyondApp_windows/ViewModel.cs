@@ -1,5 +1,6 @@
 ﻿using BeyondApp_windows.Contracts;
 using BeyondApp_windows.Models;
+using BeyondApp_windows.UI;
 using BeyondApp_windows.Utils;
 using Microsoft.Win32;
 using System;
@@ -15,10 +16,13 @@ namespace BeyondApp_windows
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
-        private readonly IFireStoreService _firestoreService;
+        private readonly IShiftsService _shiftsService;
+        private readonly IFileDialogService _fileDialogService;
+        private readonly IMessageService _messageService;
+        private readonly IReportService _reportService;
 
         public ObservableCollection<Report> Reports { get; set; } = new ObservableCollection<Report>();
-        public ObservableCollection<Worker> Workers { get; set; } = new ObservableCollection<Worker>();
+        //public ObservableCollection<Worker> Workers { get; set; } = new ObservableCollection<Worker>();
 
         private Report _selectedReport;
         public Report SelectedReport
@@ -30,53 +34,93 @@ namespace BeyondApp_windows
                 {
                     _selectedReport = value;
                     OnPropertyChanged(nameof(SelectedReport));
-                    ((RelayCommand)GenerateTableCommand).RaiseCanExecuteChanged();
+                    ((RelayCommand)GenerateProductAmountsTableCommand).RaiseCanExecuteChanged();
+
+                    ((RelayCommand)GenerateWorkHoursTableCommand).RaiseCanExecuteChanged();
+
+                    ((RelayCommand)GenerateDailyProcessesTableCommand).RaiseCanExecuteChanged();
                 }
             }
         }
 
-        public ICommand GenerateTableCommand { get; }
+        public ICommand GenerateProductAmountsTableCommand { get; }
+        public ICommand GenerateWorkHoursTableCommand { get; }
+        public ICommand GenerateDailyProcessesTableCommand { get; }
 
-        public ViewModel(IFireStoreService firestoreService)
+        public ViewModel(IShiftsService shiftsService,IReportService reportService,
+            IFileDialogService fileDialogService,IMessageService messageService)
         {
-            _firestoreService = firestoreService;
-
+            _shiftsService = shiftsService;
+            _fileDialogService = fileDialogService;
+            _messageService = messageService;
+            _reportService = reportService;
             _ = LoadDataAsync();
-            GenerateTableCommand = new RelayCommand(GenerateTable, () => SelectedReport != null);
+            GenerateProductAmountsTableCommand = new RelayCommand(GenerateProductAmountsTable, () => SelectedReport != null);
+
+            GenerateWorkHoursTableCommand = new RelayCommand(GenerateWorkHoursTable, () => SelectedReport != null);
+
+            GenerateDailyProcessesTableCommand = new RelayCommand(GenerateDailyProcessesTable, () => SelectedReport != null);
         }
 
         private async Task LoadDataAsync()
         {
-            var reports = await _firestoreService.GetReportsAsync();
-            Reports.Clear();
-            foreach (var report in reports)
-                Reports.Add(report);
+            await _reportService.LoadAllReportsAsync(Reports);
 
-            var workers = await _firestoreService.GetWorkersAsync();
+            /*var workers = await _firestoreService.GetWorkersAsync();
             Workers.Clear();
             foreach (var worker in workers)
-                Workers.Add(worker);
+                Workers.Add(worker);*/
         }
 
-        private void GenerateTable()
+        private void GenerateProductAmountsTable()
         {
+            //TODO
             if (SelectedReport == null)
             {
-                MessageBox.Show("Izaberite mesec");
+                _messageService.ShowMessage("Izaberite mesec");
                 return;
             }
 
-            SaveFileDialog saveDialog = new SaveFileDialog
-            {
-                DefaultExt = "xlsx",
-                Filter = "Excel Workbook (*.xlsx)|*.xlsx|Excel 97-2003 Workbook (*.xls)|*.xls",
-                FileName = $"{SelectedReport.Id}.xlsx"
-            };
+            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id}.xlsx");
 
-            if (saveDialog.ShowDialog() == true)
+            if (!string.IsNullOrEmpty(fileName))
             {
-                FileWriter.WriteReportToExcel(SelectedReport, saveDialog.FileName);
-                MessageBox.Show($"Izveštaj za {SelectedReport.Id} je sačuvan u {saveDialog.FileName}");
+                FileWriter.WriteReportToExcel(SelectedReport, fileName);
+                _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
+            }
+        }
+        private void GenerateWorkHoursTable()
+        {
+            //TODO
+            if (SelectedReport == null)
+            {
+                _messageService.ShowMessage("Izaberite mesec");
+                return;
+            }
+
+            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id}.xlsx");
+
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                FileWriter.WriteReportToExcel(SelectedReport, fileName);
+                _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
+            }
+        }
+        private void GenerateDailyProcessesTable()
+        {
+            //TODO
+            if (SelectedReport == null)
+            {
+                _messageService.ShowMessage("Izaberite mesec");
+                return;
+            }
+
+            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id}.xlsx");
+
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                FileWriter.WriteReportToExcel(SelectedReport, fileName);
+                _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
             }
         }
 

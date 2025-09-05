@@ -41,7 +41,6 @@ namespace BeyondApp_windows.Utils
 
                 worksheet.Cell(2, 1).Value = report.Id;
                 
-
                 workbook.SaveAs(filePath);
             }
         }

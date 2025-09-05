@@ -1,5 +1,6 @@
 ﻿using BeyondApp_windows.Contracts;
 using BeyondApp_windows.Services;
+using BeyondApp_windows.UI;
 using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
 using System.Data;
@@ -29,13 +30,14 @@ namespace BeyondApp_windows
 
         private void ConfigureServices(IServiceCollection services)
         {
-            // Register Firestore service and ViewModel
             services.AddSingleton<IFireStoreService, FireStoreService>();
+            services.AddSingleton<IShiftsService, ShiftsService>();
+            services.AddSingleton<IFileDialogService, FileDialogService>();
+            services.AddSingleton<IMessageService, MessageService>();
+            services.AddSingleton<IReportService, ReportService>();
 
-            // Register ViewModel with DI (injects IFireStoreService automatically)
             services.AddTransient<ViewModel>();
 
-            // Register MainWindow and inject ViewModel automatically
             services.AddTransient<MainWindow>(provider =>
             {
                 var vm = provider.GetRequiredService<ViewModel>();
