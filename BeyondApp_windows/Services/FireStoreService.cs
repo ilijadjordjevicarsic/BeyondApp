@@ -1,4 +1,5 @@
-﻿using BeyondApp_windows.Models;
+﻿using BeyondApp_windows.Contracts;
+using BeyondApp_windows.Models;
 using Google.Cloud.Firestore;
 using Google.Cloud.Firestore.V1;
 using System;
@@ -10,9 +11,9 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 
-namespace BeyondApp_windows
+namespace BeyondApp_windows.Services
 {
-    internal class FireStoreService
+    internal class FireStoreService:IFireStoreService
     {
         FirestoreDb db;
         public FireStoreService() {

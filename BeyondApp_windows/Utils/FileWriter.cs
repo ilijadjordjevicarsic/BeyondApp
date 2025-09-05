@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BeyondApp_windows
+namespace BeyondApp_windows.Utils
 {
     internal static class FileWriter
     {

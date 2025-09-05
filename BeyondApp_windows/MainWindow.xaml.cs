@@ -9,79 +9,11 @@ using System.Windows;
 namespace BeyondApp_windows
 {
     public partial class MainWindow : Window
+{
+    public MainWindow()
     {
-        private ObservableCollection<Report> reportList = new ObservableCollection<Report>();
-        private ObservableCollection<Worker> workerList = new ObservableCollection<Worker>();
-
-        public MainWindow()
-        {
-            InitializeComponent();
-            ReportsListBox.ItemsSource = reportList;
-            WorkerListBox.ItemsSource = workerList;
-            LoadFromDb();
-        }
-        private void LoadFromDb()
-        {
-
-            LoadReports();
-            LoadWorkers();
-        }
-        private async void ChangeDoc(string oldId,string newId)
-        {
-            FireStoreService connection = new FireStoreService();
-            await connection.RenameDocumentWithSubcollectionsAsync("reports",oldId,newId);
-
-        }
-        private async void LoadReports()
-        {
-            FireStoreService connection = new FireStoreService();
-            var reports = await connection.GetReportsAsync();
-
-            foreach (var report in reports)
-            {
-                reportList.Add(report);
-            }
-        }
-        private async void LoadWorkers()
-        {
-            FireStoreService connection = new FireStoreService();
-            var workers = await connection.GetWorkersAsync();
-
-            foreach (var worker in workers)
-            {
-                workerList.Add(worker);
-            }
-        }
-        private async void TestTasks(Report selectedReport)
-        {
-
-            FireStoreService connection = new FireStoreService();
-            List<Done_Task> tasks = await connection.GetTasksDoneForMonthAsync(selectedReport.Id);
-
-            List<Shift> shifts = await connection.GetShiftsForMonthAsync(selectedReport.Id);
-        }
-        private void GenerateTableBtn_Click(object sender, RoutedEventArgs e)
-        {
-            Report selectedReport = ReportsListBox.SelectedItem as Report;
-
-            if (selectedReport == null)
-            {
-                MessageBox.Show("Izaberite mesec");
-                return;
-            }
-
-            SaveFileDialog saveDialog = new SaveFileDialog
-            {
-                DefaultExt = "xlsx",
-                Filter = "Excel Workbook (*.xlsx)|*.xlsx|Excel 97-2003 Workbook (*.xls)|*.xls",
-                FileName = $"{selectedReport.Id}.xlsx"
-            };
-
-            if (saveDialog.ShowDialog() == true)
-            {
-                FileWriter.WriteReportToExcel(selectedReport, saveDialog.FileName);
-                MessageBox.Show($"Izveštaj za {selectedReport.Id} je sačuvan u {saveDialog.FileName}");
-            }
-        }
+        InitializeComponent();
     }
+}
+
 }
