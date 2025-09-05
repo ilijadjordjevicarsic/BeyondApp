@@ -91,7 +91,7 @@ const Home = () => {
           Dodaj novog radnika
         </DefaultText>
       </Pressable>
-      <Pressable
+      {/* <Pressable
         id="dugmeZaUnosSirovina"
         style={{
           width: 50,
@@ -115,7 +115,7 @@ const Home = () => {
         >
           baza
         </DefaultText>
-      </Pressable>
+      </Pressable> */}
       {/* TODO: Dugme za dodavanje taskova u bazu */}
       <Modal
         id="proveraPrekidaRadnogVremena"
