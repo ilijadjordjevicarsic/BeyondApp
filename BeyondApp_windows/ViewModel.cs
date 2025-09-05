@@ -20,9 +20,10 @@ namespace BeyondApp_windows
         private readonly IFileDialogService _fileDialogService;
         private readonly IMessageService _messageService;
         private readonly IReportService _reportService;
+        private readonly IWorkerService _workerService;
 
         public ObservableCollection<Report> Reports { get; set; } = new ObservableCollection<Report>();
-        //public ObservableCollection<Worker> Workers { get; set; } = new ObservableCollection<Worker>();
+        public ObservableCollection<Worker> Workers { get; set; } = new ObservableCollection<Worker>();
 
         private Report _selectedReport;
         public Report SelectedReport
@@ -48,12 +49,14 @@ namespace BeyondApp_windows
         public ICommand GenerateDailyProcessesTableCommand { get; }
 
         public ViewModel(IShiftsService shiftsService,IReportService reportService,
+            IWorkerService workerService,
             IFileDialogService fileDialogService,IMessageService messageService)
         {
             _shiftsService = shiftsService;
             _fileDialogService = fileDialogService;
             _messageService = messageService;
             _reportService = reportService;
+            _workerService = workerService;
             _ = LoadDataAsync();
             GenerateProductAmountsTableCommand = new RelayCommand(GenerateProductAmountsTable, () => SelectedReport != null);
 
@@ -65,14 +68,9 @@ namespace BeyondApp_windows
         private async Task LoadDataAsync()
         {
             await _reportService.LoadAllReportsAsync(Reports);
-
-            /*var workers = await _firestoreService.GetWorkersAsync();
-            Workers.Clear();
-            foreach (var worker in workers)
-                Workers.Add(worker);*/
         }
 
-        private void GenerateProductAmountsTable()
+        private async void GenerateProductAmountsTable()
         {
             //TODO
             if (SelectedReport == null)
@@ -85,11 +83,11 @@ namespace BeyondApp_windows
 
             if (!string.IsNullOrEmpty(fileName))
             {
-                FileWriter.WriteReportToExcel(SelectedReport, fileName);
+                //FileWriter.WriteReportToExcel(SelectedReport, fileName);
                 _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
             }
         }
-        private void GenerateWorkHoursTable()
+        private async void GenerateWorkHoursTable()
         {
             //TODO
             if (SelectedReport == null)
@@ -97,16 +95,21 @@ namespace BeyondApp_windows
                 _messageService.ShowMessage("Izaberite mesec");
                 return;
             }
+            if (Workers.Count == 0)
+            {
 
+                await _workerService.LoadAllWorkersAsync(Workers);
+            }
+            List<Shift> shifts = await _shiftsService.GetShiftsForMonthAsync(SelectedReport.Id);
             var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id}.xlsx");
 
             if (!string.IsNullOrEmpty(fileName))
             {
-                FileWriter.WriteReportToExcel(SelectedReport, fileName);
+                //FileWriter.WriteReportToExcel(SelectedReport, fileName);
                 _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
             }
         }
-        private void GenerateDailyProcessesTable()
+        private async void GenerateDailyProcessesTable()
         {
             //TODO
             if (SelectedReport == null)
@@ -119,7 +122,7 @@ namespace BeyondApp_windows
 
             if (!string.IsNullOrEmpty(fileName))
             {
-                FileWriter.WriteReportToExcel(SelectedReport, fileName);
+                //FileWriter.WriteReportToExcel(SelectedReport, fileName);
                 _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
             }
         }

@@ -17,9 +17,9 @@ namespace BeyondApp_windows.Services
             _firestoreService = firestoreService;
         }
 
-        public Task<List<Shift>> GetShiftsForMonthAsync(string month)
+        public async Task<List<Shift>> GetShiftsForMonthAsync(string month)
         {
-            throw new NotImplementedException();
+            return await _firestoreService.GetShiftsForMonthAsync(month);
         }
     }
 }

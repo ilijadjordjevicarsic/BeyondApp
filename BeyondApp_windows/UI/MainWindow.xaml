@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:av="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="av" x:Class="BeyondApp_windows.MainWindow"
-        Title="BeyondApp" Height="450" Width="210"
+        Title="BeyondApp" Height="450" Width="600"
     >
     <Grid Margin="0,-15,0,0">
         <Label Content="Izaberite mesec:"
@@ -62,7 +62,7 @@
 
         </Button>
 
-        <!-- Workers List 
+        <!-- Workers List -->
         <ListBox x:Name="WorkerListBox"
                  HorizontalAlignment="Left"
                  Height="96"
@@ -70,6 +70,6 @@
                  VerticalAlignment="Top"
                  Width="149"
                  ItemsSource="{Binding Workers}"
-                 DisplayMemberPath="Name" />-->
+                 DisplayMemberPath="Name" />
     </Grid>
 </Window>

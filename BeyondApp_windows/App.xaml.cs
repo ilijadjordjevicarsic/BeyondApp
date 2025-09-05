@@ -35,6 +35,7 @@ namespace BeyondApp_windows
             services.AddSingleton<IFileDialogService, FileDialogService>();
             services.AddSingleton<IMessageService, MessageService>();
             services.AddSingleton<IReportService, ReportService>();
+            services.AddSingleton<IWorkerService, WorkerService>();
 
             services.AddTransient<ViewModel>();
 

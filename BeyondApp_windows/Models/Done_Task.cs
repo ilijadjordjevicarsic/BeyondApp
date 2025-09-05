@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Google.Cloud.Firestore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -7,32 +8,29 @@ using System.Windows.Media.Animation;
 
 namespace BeyondApp_windows.Models
 {
+    [FirestoreData]
     internal class Done_Task
     {
+        [FirestoreDocumentId]
         public string Id { get; set; }
+        [FirestoreProperty("datum")]
         public string Datum { get; set; }
+        [FirestoreProperty("kolicina")]
         public int Kolicina { get; set; }
+        [FirestoreProperty("proizvod_ime")]
         public string Proizvod_ime {  get; set; }
+        [FirestoreProperty("kraj")]
         public string Kraj {  get; set; }
+        [FirestoreProperty("pocetak")]
         public string Pocetak { get; set; }
+        [FirestoreProperty("proces_id")]
         public string Proces_id {  get; set; }
+        [FirestoreProperty("proces_ime")]
         public string Proces_ime { get; set; }
+        [FirestoreProperty("radnik_ime")]
         public string Radnik_ime {  get; set; }
+        [FirestoreProperty("radnik_id")]
         public string Radnik_id { get; set; }
-        public Done_Task(string id, string datum, int kolicina, string proizvod_ime,string kraj,string pocetak,string proces_id,string proces_ime,
-            string radnik_ime,string radnik_id)
-        {
-            Id = id;
-            Datum = datum;
-            Kolicina = kolicina;
-            Proizvod_ime = proizvod_ime;
-            Kraj = kraj;
-            Pocetak = pocetak;
-            Proces_id = proces_id;
-            Proces_ime = proces_ime;
-            Radnik_id = radnik_id;
-            Radnik_ime=radnik_ime;
-        }
-
+       
     }
 }

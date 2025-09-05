@@ -24,36 +24,28 @@ namespace BeyondApp_windows.Services
         public async Task<List<Report>> GetReportsAsync()
         {
             var snapshot = await db.Collection("reports").GetSnapshotAsync();
-            var reports = snapshot.Documents.Select(doc=>new Report(doc.Id)).ToList();
+            var reports = snapshot.Documents.Select(doc=>doc.ConvertTo<Report>()).ToList();
 
             return reports;
         }
         public async Task<List<Done_Task>> GetTasksDoneForMonthAsync(string month)
         {
             var snapshot = await db.Collection("reports").Document(month).Collection("tasks").GetSnapshotAsync();
-            var tasks = snapshot.Documents.Where(doc=>doc.ContainsField("datum") &&doc.ContainsField("kolicina") && doc.ContainsField("proizvod_ime") &&
-            doc.ContainsField("kraj") && doc.ContainsField("pocetak") && doc.ContainsField("proces_id") &&
-            doc.ContainsField("proces_ime") && doc.ContainsField("radnik_ime") && doc.ContainsField("radnik_id"))
-                .Select(doc => new Done_Task(doc.Id, doc.GetValue<string>("datum"), doc.GetValue<int>("kolicina"),
-                doc.GetValue<string>("proizvod_ime"), doc.GetValue<string>("kraj"), doc.GetValue<string>("pocetak"), doc.GetValue<string>("proces_id"), doc.GetValue<string>("proces_ime")
-                , doc.GetValue<string>("radnik_ime"), doc.GetValue<string>("radnik_id"))).ToList();
+            var tasks = snapshot.Documents.Select(doc => doc.ConvertTo<Done_Task>()).ToList();
             
             return tasks;
         }
         public async Task<List<Shift>> GetShiftsForMonthAsync(string month)
         {
             var snapshot = await db.Collection("reports").Document(month).Collection("shifts").GetSnapshotAsync();
-            var shifts = snapshot.Documents.Where(doc => doc.ContainsField("datum") && 
-            doc.ContainsField("kraj") && doc.ContainsField("pocetak")&& doc.ContainsField("radnik_ime") && doc.ContainsField("radnik_id"))
-                .Select(doc => new Shift(doc.Id, doc.GetValue<string>("datum"), doc.GetValue<string>("kraj"), doc.GetValue<string>("pocetak")
-                , doc.GetValue<string>("radnik_ime"), doc.GetValue<string>("radnik_id"))).ToList();
+            var shifts = snapshot.Documents.Select(doc => doc.ConvertTo<Shift>()).ToList();
 
             return shifts;
         }
         public async Task<List<Worker>> GetWorkersAsync()
         {
             var snapshot = await db.Collection("workers").GetSnapshotAsync();
-            var workers = snapshot.Documents.Where(doc=>doc.ContainsField("ime")).Select(doc => new Worker(doc.Id,doc.GetValue<string>("ime"))).ToList();
+            var workers = snapshot.Documents.Select(doc =>  doc.ConvertTo<Worker>()).ToList();
 
             return workers;
         }
