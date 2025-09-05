@@ -95,22 +95,6 @@ const OdabirTaskova = () => {
             <DefaultText style={styles.btnText}>Ostalo</DefaultText>
           </Pressable>
         )}
-        {/* {pendingTasks && (
-          <Pressable
-            onPress={() => {
-              setDugmici([false, false, false, false, true]);
-            }}
-            style={[
-              styles.btn,
-              { backgroundColor: Colors.darkRed },
-              dugmici[4] && styles.btnSelected,
-            ]}
-          >
-            <DefaultText style={[styles.btnText, { color: "white" }]}>
-              Započeto
-            </DefaultText>
-          </Pressable>
-        )} */}
       </View>
 
       <ScrollView
@@ -121,8 +105,8 @@ const OdabirTaskova = () => {
           pendingTasks && { flexDirection: "column" },
         ]}
       >
-        {dugmici[1] &&
-          tasks.prerada.map((item) => {
+        {(dugmici[0] &&
+          tasks.proizvodnja.map((item) => {
             return (
               <Task
                 ime={item.ime}
@@ -134,86 +118,95 @@ const OdabirTaskova = () => {
                 callback={noviTask}
               ></Task>
             );
-          })}
-        {pendingTasks &&
-          // state.trenutniTaskovi.map((task) => {
-          //   let item = 0;
-          //   // TODO promeniti ovde vrednosti ID za task da bi fittovalo u vrednosti za sve procese, tipa 1000, 1001,... je proizvodnja; 2000, 20001 je prerada...
-          //   if (task.taskId > 1000 && task.taskId < 2000) {
-          //     item = tasks.proizvodnja.map((j) => {
-          //       return j.procesi.find((i) => {
-          //         return i.id == task.taskId;
-          //       });
-          //     });
-          //   } else if (task.taskId > 2000 && task.taskId < 3000) {
-          //     item = tasks.prerada.map((j) => {
-          //       return j.procesi.find((i) => {
-          //         return i.id == task.taskId;
-          //       });
-          //     });
-          //   }
-          //   if (item.radnikId == state.trenutniRadnik.id)
-          //     return (
-          //       <Task
-          //         ime={item.ime}
-          //         source={item.source}
-          //         procesi={item.procesi}
-          //         item={item}
-          //         osoba={state.trenutniRadnik}
-          //         key={item.taskId}
-          //         started={true}
-          //         taskId={item.taskId}
-          //         callback={setPendingTasks}
-          //       ></Task>
-          //     );
-          // }
-          // )
-          state.trenutniTaskovi.map((item) => {
-            // console.log(item);
-            // console.log(item.radnikId + " " + state.trenutniRadnik.id);
-            if (item.radnikId == state.trenutniRadnik.id) {
-              switch (Math.floor(item.taskId / 1000)) {
-                case 1: {
-                  tasks.proizvodnja.map((task) => {
-                    if (task.id === item.taskId / 10)
-                      return (
-                        <zapocetTask></zapocetTask>
-                        // <Task
-                        //   ime={task.ime}
-                        //   source={task.source}
-                        //   procesi={task.procesi}
-                        //   zapocetProces={item}
-                        //   item={task}
-                        //   osoba={state.trenutniRadnik}
-                        //   key={task.id}
-                        //   callback={setPendingTasks}
-                        // ></Task>
-                      );
-                  });
-                }
-                case 2: {
-                  // let task = tasks.prerada.find(
-                  //   (task) =>
-                  //     String(item.taskId).substring(0, 3) == String(task.id)
-                  // );
-                  // let proces = task.procesi.find(
-                  //   (proces) => proces.id == item.taskId
-                  // );
-                  // console.log(proces);
+          })) ||
+          (dugmici[1] &&
+            tasks.prerada.map((item) => {
+              return (
+                <Task
+                  ime={item.ime}
+                  source={item.source}
+                  procesi={item.procesi}
+                  item={item}
+                  osoba={state.trenutniRadnik}
+                  key={item.id}
+                  callback={noviTask}
+                ></Task>
+              );
+            })) ||
+          (dugmici[2] &&
+            tasks.pakovanje.map((item) => {
+              return (
+                <Task
+                  ime={item.ime}
+                  source={item.source}
+                  procesi={item.procesi}
+                  item={item}
+                  osoba={state.trenutniRadnik}
+                  key={item.id}
+                  callback={noviTask}
+                ></Task>
+              );
+            })) ||
+          (dugmici[3] &&
+            tasks.ostalo.map((item) => {
+              return (
+                <Task
+                  ime={item.ime}
+                  source={item.source}
+                  item={item}
+                  osoba={state.trenutniRadnik}
+                  key={item.id}
+                  callback={noviTask}
+                ></Task>
+              );
+            })) ||
+          (pendingTasks &&
+            state.trenutniTaskovi.map((item) => {
+              // console.log(item);
+              // console.log(item.radnikId + " " + state.trenutniRadnik.id);
+              if (item.radnikId == state.trenutniRadnik.id) {
+                switch (Math.floor(item.taskId / 1000)) {
+                  case 1: {
+                    tasks.proizvodnja.map((task) => {
+                      if (task.id === item.taskId / 10)
+                        return (
+                          <zapocetTask></zapocetTask>
+                          // <Task
+                          //   ime={task.ime}
+                          //   source={task.source}
+                          //   procesi={task.procesi}
+                          //   zapocetProces={item}
+                          //   item={task}
+                          //   osoba={state.trenutniRadnik}
+                          //   key={task.id}
+                          //   callback={setPendingTasks}
+                          // ></Task>
+                        );
+                    });
+                  }
+                  case 2: {
+                    // let task = tasks.prerada.find(
+                    //   (task) =>
+                    //     String(item.taskId).substring(0, 3) == String(task.id)
+                    // );
+                    // let proces = task.procesi.find(
+                    //   (proces) => proces.id == item.taskId
+                    // );
+                    // console.log(proces);
 
-                  return (
-                    <ZapocetTask
-                      trenutniTask={item}
-                      key={item.taskId}
-                      callback={gotovTask}
-                    ></ZapocetTask>
-                  );
-                }
-                case 3: {
+                    return (
+                      <ZapocetTask
+                        trenutniTask={item}
+                        key={item.taskId}
+                        callback={gotovTask}
+                      ></ZapocetTask>
+                    );
+                  }
+                  case 3: {
+                  }
                 }
               }
-            }
-          })}
+            }))}
       </ScrollView>
     </View>
   );
@@ -237,6 +230,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     // backgroundColor: "black",
     alignSelf: "center",
+    marginBottom: 10,
   },
   btn: {
     backgroundColor: "lightgray",
@@ -260,6 +254,7 @@ const styles = StyleSheet.create({
   taskView: {
     flex: 1,
     padding: 15,
+    paddingTop: 0,
     width: "70%",
   },
   taskViewList: {
@@ -267,6 +262,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     flexDirection: "row",
+    flexWrap: "wrap",
   },
   startedTasksView: {},
   startedTasksTxt: {},
