@@ -56,7 +56,16 @@ const Task = (props) => {
         blurRadius={2}
       />
       <Modal visible={modalVisible} transparent={true} animationType="slide">
-        <ScrollView contentContainerStyle={{ alignItems: "center" }}>
+        <ScrollView
+          contentContainerStyle={{
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          style={[
+            { alignContent: "center", alignSelf: "center", width: "80%" },
+            props.procesi == undefined && { marginTop: 25 },
+          ]}
+        >
           <View style={styles.modal}>
             <View style={styles.naslovIExitBtnView}>
               <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
@@ -69,40 +78,56 @@ const Task = (props) => {
                 <DefaultText style={styles.xBtnText}>X</DefaultText>
               </Pressable>
             </View>
-            <View style={styles.procesiView}>
-              <DefaultText style={{ fontSize: 23, marginRight: -10 }}>
-                Procesi:
-              </DefaultText>
-              <View
-                style={{
-                  flex: 1,
-                  flexDirection: "column",
-                  marginLeft: 25,
-                  alignItems: "center",
-                }}
-              >
-                {props.procesi.map((item) => {
-                  return (
-                    <Pressable
-                      style={[
-                        styles.btnNotSelected,
-                        btnPressed == item.id && styles.btnSelected,
-                      ]}
-                      onPress={() => {
-                        setBtnPressed(item.id);
-                      }}
-                      key={item.id}
-                    >
-                      <DefaultText
-                        style={{ fontSize: 16, fontWeight: "normal" }}
+            {(props.procesi != undefined && (
+              <View style={styles.procesiView}>
+                <DefaultText style={{ fontSize: 23, marginRight: -10 }}>
+                  Procesi:
+                </DefaultText>
+                <View
+                  style={{
+                    flex: 1,
+                    flexDirection: "column",
+                    marginLeft: 25,
+                    alignItems: "center",
+                  }}
+                >
+                  {props.procesi.map((item) => {
+                    return (
+                      <Pressable
+                        style={[
+                          styles.btnNotSelected,
+                          btnPressed == item.id && styles.btnSelected,
+                        ]}
+                        onPress={() => {
+                          setBtnPressed(item.id);
+                        }}
+                        key={item.id}
                       >
-                        {item.ime}
-                      </DefaultText>
-                    </Pressable>
-                  );
-                })}
+                        <DefaultText
+                          style={{
+                            fontSize: 16,
+                            fontWeight: "normal",
+                          }}
+                        >
+                          {item.ime}
+                        </DefaultText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
+            )) || (
+              <View
+                style={[
+                  styles.procesiView,
+                  {
+                    padding: 80,
+                    alignSelf: "center",
+                  },
+                ]}
+              ></View>
+            )}
+            {/* TODO: dodati da kada se odabere Pasterizacija, da se pojave umesto procesa, svi proizvodi koji treba da se pasterizuju, i da moze vise da se selektuje */}
             <View id="start" style={styles.startBtnView}>
               <Pressable
                 style={styles.startBtn}
@@ -153,6 +178,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minWidth: 200,
     minHeight: 200,
+    maxHeight: 250,
+    maxWidth: 250,
     padding: 15,
     margin: 15,
     borderWidth: 2,
@@ -167,11 +194,12 @@ const styles = StyleSheet.create({
   taskText: {
     fontSize: 23,
     paddingTop: 10,
+    textAlign: "center",
   },
   modal: {
     // flex: 1,
     backgroundColor: Colors.lightGreen,
-    width: "90%",
+    width: "100%",
     alignSelf: "center",
     borderWidth: 1,
     borderRadius: 30,
@@ -179,7 +207,7 @@ const styles = StyleSheet.create({
     paddingBottom: 0,
   },
   procesiView: {
-    flex: 1,
+    flex: 2,
     flexDirection: "row",
     padding: 20,
     // justifyContent: "flex-end",

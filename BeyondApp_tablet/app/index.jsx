@@ -15,6 +15,7 @@ import StateManager, { ACTIONS, reducer, useStateContext } from "../db/state";
 import { router } from "expo-router";
 import { Modal } from "react-native";
 import { DefaultText } from "../components/text";
+import { dodajSirovineUBazu } from "../db/backend";
 
 const Home = () => {
   let { state, dispatch } = useStateContext();
@@ -90,6 +91,32 @@ const Home = () => {
           Dodaj novog radnika
         </DefaultText>
       </Pressable>
+      {/* <Pressable
+        id="dugmeZaUnosSirovina"
+        style={{
+          width: 50,
+          height: 50,
+          borderRadius: 15,
+          backgroundColor: Colors.lightRed,
+          alignSelf: "flex-end",
+        }}
+        onPress={() => {
+          dodajSirovineUBazu();
+        }}
+      >
+        <DefaultText
+          style={{
+            fontSize: 20,
+            textAlign: "center",
+            lineHeight: 50,
+            padding: 2,
+            color: Colors.white,
+          }}
+        >
+          baza
+        </DefaultText>
+      </Pressable> */}
+      {/* TODO: Dugme za dodavanje taskova u bazu */}
       <Modal
         id="proveraPrekidaRadnogVremena"
         visible={modalVisible}
@@ -214,12 +241,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: "33%",
     alignSelf: "center",
+    // marginBottom: 5,
     // minHeight: "5%",
   },
   dodajBtnText: {
     fontSize: 20,
-    color: Colors.darkBlue,
     fontWeight: 400,
+    textAlign: "center",
+    textAlignVertical: "center",
+    // margin: 20,
   },
   modal: {
     flex: 1,

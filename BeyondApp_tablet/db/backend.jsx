@@ -9,6 +9,7 @@ import {
   addDoc,
   doc,
 } from "firebase/firestore";
+import tasks from "./tasks";
 
 export async function fetchRadnici() {
   try {
@@ -110,5 +111,76 @@ export async function dodajRadnoVreme(radnik) {
     return docRef;
   } catch (err) {
     console.log(err);
+  }
+}
+
+export async function dodajSirovineUBazu() {
+  // Use a for...of loop to ensure operations are sequential and awaited.
+  console.log("Starting prerada upload...");
+  for (const item of tasks.prerada) {
+    const { procesi, ...documentData } = item;
+    const docRef = doc(db, "products", String(item.id));
+    try {
+      await setDoc(docRef, documentData);
+      const processesCollectionRef = collection(docRef, "processes");
+      for (const process of procesi) {
+        const processDocRef = doc(processesCollectionRef, String(process.id));
+        await setDoc(processDocRef, process);
+      }
+      console.log(`Successfully uploaded document with ID: ${item.id}`);
+    } catch (e) {
+      console.error(`Error adding document with ID: ${item.id}`, e);
+    }
+  }
+
+  console.log("Starting proizvodnja upload...");
+  for (const item of tasks.proizvodnja) {
+    const { procesi, ...documentData } = item;
+    const docRef = doc(db, "products", String(item.id));
+    try {
+      await setDoc(docRef, documentData);
+      const processesCollectionRef = collection(docRef, "processes");
+      for (const process of procesi) {
+        const processDocRef = doc(processesCollectionRef, String(process.id));
+        await setDoc(processDocRef, process);
+      }
+      console.log(`Successfully uploaded document with ID: ${item.id}`);
+    } catch (e) {
+      console.error(`Error adding document with ID: ${item.id}`, e);
+    }
+  }
+
+  console.log("Starting pakovanje upload...");
+  for (const item of tasks.pakovanje) {
+    const { procesi, ...documentData } = item;
+    const docRef = doc(db, "products", String(item.id));
+    try {
+      await setDoc(docRef, documentData);
+      const processesCollectionRef = collection(docRef, "processes");
+      for (const process of procesi) {
+        const processDocRef = doc(processesCollectionRef, String(process.id));
+        await setDoc(processDocRef, process);
+      }
+      console.log(`Successfully uploaded document with ID: ${item.id}`);
+    } catch (e) {
+      console.error(`Error adding document with ID: ${item.id}`, e);
+    }
+  }
+
+  console.log("Starting ostalo upload...");
+  for (const item of tasks.ostalo) {
+    const { procesi, ...documentData } = item;
+    const docRef = doc(db, "products", String(item.id));
+    try {
+      await setDoc(docRef, documentData);
+      const processesCollectionRef = collection(docRef, "processes");
+      for (const process of procesi) {
+        const processDocRef = doc(processesCollectionRef, String(process.id));
+        await setDoc(processDocRef, process);
+      }
+      console.log(`Successfully uploaded document with ID: ${item.id}`);
+    } catch (e) {
+      console.error(`Error adding document with ID: ${item.id}`, e);
+    }
   }
 }
