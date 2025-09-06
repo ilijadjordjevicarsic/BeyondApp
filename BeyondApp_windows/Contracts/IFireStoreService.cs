@@ -14,5 +14,6 @@ namespace BeyondApp_windows.Contracts
         Task RenameDocumentWithSubcollectionsAsync(string collection, string oldId, string newId);
         Task<List<Done_Task>> GetTasksDoneForMonthAsync(string reportId);
         Task<List<Shift>> GetShiftsForMonthAsync(string reportId);
+        Task<List<Product>> GetProductsAsync();
     }
 }

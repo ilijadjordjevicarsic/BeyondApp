@@ -49,6 +49,13 @@ namespace BeyondApp_windows.Services
 
             return workers;
         }
+        public async Task<List<Product>> GetProductsAsync()
+        {
+            var snapshot = await db.Collection("products").GetSnapshotAsync();
+            var products = snapshot.Documents.Select(doc => doc.ConvertTo<Product>()).ToList();
+
+            return products;
+        }
         public async Task RenameDocumentWithSubcollectionsAsync(string collectionName, string oldDocId, string newDocId)
         {
             var sourceDoc = db.Collection(collectionName).Document(oldDocId);

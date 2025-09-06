@@ -2,10 +2,12 @@
 using BeyondApp_windows.Models;
 using BeyondApp_windows.UI;
 using BeyondApp_windows.Utils;
+using Google.Cloud.Firestore;
 using Microsoft.Win32;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -21,9 +23,13 @@ namespace BeyondApp_windows
         private readonly IMessageService _messageService;
         private readonly IReportService _reportService;
         private readonly IWorkerService _workerService;
+        private readonly IDoneTaskService _doneTaskService;
+        private readonly IProductsService _productsService;
+        private readonly IOpenFileService _openFileService;
 
         public ObservableCollection<Report> Reports { get; set; } = new ObservableCollection<Report>();
         public ObservableCollection<Worker> Workers { get; set; } = new ObservableCollection<Worker>();
+        public ObservableCollection<Product> Products { get; set; } = new ObservableCollection<Product>();
 
         private Report _selectedReport;
         public Report SelectedReport
@@ -50,13 +56,16 @@ namespace BeyondApp_windows
 
         public ViewModel(IShiftsService shiftsService,IReportService reportService,
             IWorkerService workerService,
-            IFileDialogService fileDialogService,IMessageService messageService)
+            IFileDialogService fileDialogService, IMessageService messageService, IDoneTaskService doneTaskService, IProductsService productsService, IOpenFileService openFileService)
         {
             _shiftsService = shiftsService;
             _fileDialogService = fileDialogService;
             _messageService = messageService;
             _reportService = reportService;
             _workerService = workerService;
+            _doneTaskService = doneTaskService;
+            _productsService = productsService;
+            _openFileService = openFileService;
             _ = LoadDataAsync();
             GenerateProductAmountsTableCommand = new RelayCommand(GenerateProductAmountsTable, () => SelectedReport != null);
 
@@ -89,7 +98,6 @@ namespace BeyondApp_windows
         }
         private async void GenerateWorkHoursTable()
         {
-            //TODO
             if (SelectedReport == null)
             {
                 _messageService.ShowMessage("Izaberite mesec");
@@ -100,30 +108,39 @@ namespace BeyondApp_windows
 
                 await _workerService.LoadAllWorkersAsync(Workers);
             }
-            List<Shift> shifts = await _shiftsService.GetShiftsForMonthAsync(SelectedReport.Id);
-            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id}.xlsx");
+            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id} - Radni sati.xlsx");
 
             if (!string.IsNullOrEmpty(fileName))
             {
-                //FileWriter.WriteReportToExcel(SelectedReport, fileName);
-                _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
+
+                var shifts = await _shiftsService.GetWorkerShiftsForMonthAsync(SelectedReport.Id);
+                int month=0, year=0;
+                SelectedReport.GetMonthYear(out month,out year);
+                FileWriter.WriteWorkHoursReportToExcel(month,year,fileName,Workers.ToList(),shifts);
+                _messageService.ShowMessage($"Izveštaj o radnim satima za {SelectedReport.Id} je sačuvan u {fileName}");
+                _openFileService.OpenFile(fileName);
             }
         }
         private async void GenerateDailyProcessesTable()
         {
-            //TODO
             if (SelectedReport == null)
             {
                 _messageService.ShowMessage("Izaberite mesec");
                 return;
             }
 
-            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id}.xlsx");
+            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id} - SviProcesiPoDanima.xlsx");
 
             if (!string.IsNullOrEmpty(fileName))
             {
-                //FileWriter.WriteReportToExcel(SelectedReport, fileName);
-                _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
+
+                var doneTasks = await _doneTaskService.GetDoneTasksForMonthPerDay(SelectedReport.Id);
+                var products = await _productsService.GetProductsDictionary();
+                int month = 0, year = 0;
+                SelectedReport.GetMonthYear(out month, out year);
+                FileWriter.WriteDailyProcessesReportToExcel(month,year,fileName,doneTasks,products);
+                _messageService.ShowMessage($"Izveštaj o procesima po danima za {SelectedReport.Id} je sačuvan u {fileName}");
+                _openFileService.OpenFile(fileName);
             }
         }
 

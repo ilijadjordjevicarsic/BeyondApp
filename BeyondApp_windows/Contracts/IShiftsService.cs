@@ -10,5 +10,6 @@ namespace BeyondApp_windows.Contracts
     interface IShiftsService
     {
         Task<List<Shift>> GetShiftsForMonthAsync(string month);
+        Task<Dictionary<string, Dictionary<string, List<Shift>>>> GetWorkerShiftsForMonthAsync(string month);
     }
 }
