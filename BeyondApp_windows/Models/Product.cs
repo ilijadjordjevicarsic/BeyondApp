@@ -18,6 +18,7 @@ namespace BeyondApp_windows.Models
         public float KgPoKomadu {  get; set; }
         [FirestoreProperty("pasterizacija")]
         public bool Pasterizacija { get; set; }
+        public List<Process> Processes { get; set; } = new();
         
     }
 }

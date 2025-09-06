@@ -28,7 +28,8 @@
                 VerticalAlignment="Top"
                 Width="150"
                 Height="48"
-                Command="{Binding GenerateProductAmountsTableCommand}" >
+                Command="{Binding GenerateProductAmountsTableCommand}"
+                Cursor="Hand" >
             <TextBlock 
                 Text="Generiši tabelu kolicina sirovina" 
                 TextWrapping="Wrap" 
@@ -41,7 +42,8 @@
             VerticalAlignment="Top" 
             Height="54" 
             Width="150"
-            Command="{Binding GenerateWorkHoursTableCommand}">
+            Command="{Binding GenerateWorkHoursTableCommand}"
+            Cursor="Hand" >
 
             <TextBlock 
                 Text="Generiši tabelu radnih sati" 
@@ -54,7 +56,8 @@
             VerticalAlignment="Top" 
             Height="44" 
             Width="150"
-            Command="{Binding GenerateDailyProcessesTableCommand}">
+            Command="{Binding GenerateDailyProcessesTableCommand}"
+            Cursor="Hand" >
             <TextBlock 
                 Text="Generiši tabelu svih procesa po danima" 
                 TextWrapping="Wrap" 

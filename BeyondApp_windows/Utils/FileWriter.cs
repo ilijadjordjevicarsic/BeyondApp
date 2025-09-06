@@ -12,7 +12,33 @@ namespace BeyondApp_windows.Utils
 {
     internal static class FileWriter
     {
+        public static void WriteProductAmountsForMonthReportToExcel(int month,int year,string filePath,Dictionary<string,List<Done_Task>>tasks,List<Product>allProducts)
+        {
+            int daysInMonth = DateTime.DaysInMonth(year, month);
+            var workbook = new XLWorkbook();
+            var worksheet = workbook.Worksheets.Add(year.ToString());
 
+            worksheet.Range("A1:A2").Merge().Value="ID";
+            worksheet.Range("B1:B2").Merge().Value = "Sirovina";
+            worksheet.Range("C1:C2").Merge().Value = "Proces";
+
+            int row = 3;
+            for (int i = 0; i < allProducts.Count; i++)
+            {
+                var product = allProducts[i];
+                worksheet.Range(worksheet.Cell(row, 2).Address, worksheet.Cell(row + product.Processes.Count - 1, 2).Address).Merge().Value = product.Ime;
+                for (int j = 0; j < product.Processes.Count; j++)
+                {
+                    worksheet.Cell(row + j, 1).Value = product.Processes[j].Id;
+                    worksheet.Cell(row + j, 3).Value = product.Processes[j].Ime;
+                }
+                row += product.Processes.Count;
+
+            }
+            worksheet.Columns().AdjustToContents();
+
+            workbook.SaveAs(filePath);
+        }
         public static void WriteDailyProcessesReportToExcel(int month, int year, string filePath, Dictionary<string, List<Done_Task>> tasks, Dictionary<string, Product>allProducts )
         {
             var workbook = new XLWorkbook();

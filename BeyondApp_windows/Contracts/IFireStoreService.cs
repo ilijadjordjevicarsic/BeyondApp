@@ -15,5 +15,6 @@ namespace BeyondApp_windows.Contracts
         Task<List<Done_Task>> GetTasksDoneForMonthAsync(string reportId);
         Task<List<Shift>> GetShiftsForMonthAsync(string reportId);
         Task<List<Product>> GetProductsAsync();
+        Task<List<Process>> GetProcessesForProductAsync(string productName);
     }
 }

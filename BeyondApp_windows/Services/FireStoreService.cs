@@ -8,7 +8,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Controls;
 
 namespace BeyondApp_windows.Services
@@ -55,6 +54,13 @@ namespace BeyondApp_windows.Services
             var products = snapshot.Documents.Select(doc => doc.ConvertTo<Product>()).ToList();
 
             return products;
+        }
+        public async Task<List<BeyondApp_windows.Models.Process>>GetProcessesForProductAsync(string productName)
+        {
+            var snapshot = await db.Collection("products").Document(productName).Collection("processes").GetSnapshotAsync();
+            var processes = snapshot.Documents.Select(doc => doc.ConvertTo<BeyondApp_windows.Models.Process>()).ToList();
+
+            return processes;
         }
         public async Task RenameDocumentWithSubcollectionsAsync(string collectionName, string oldDocId, string newDocId)
         {

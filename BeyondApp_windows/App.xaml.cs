@@ -39,6 +39,7 @@ namespace BeyondApp_windows
             services.AddSingleton<IProductsService, ProductsService>();
             services.AddSingleton<IDoneTaskService,DoneTaskService>();
             services.AddSingleton<IOpenFileService, OpenFileService>();
+            services.AddSingleton<IProcessService,ProcessService>();
 
             services.AddTransient<ViewModel>();
 

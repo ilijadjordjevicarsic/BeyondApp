@@ -10,5 +10,6 @@ namespace BeyondApp_windows.Contracts
     interface IDoneTaskService
     {
         Task<Dictionary<string, List<Done_Task>>> GetDoneTasksForMonthPerDay(string month);
+        Task<Dictionary<string, List<Done_Task>>> GetDoneTasksForMonthPerProcess(string month);
     }
 }

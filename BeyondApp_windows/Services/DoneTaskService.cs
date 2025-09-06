@@ -23,5 +23,12 @@ namespace BeyondApp_windows.Services
             var tasksLookup = tasks.GroupBy(t=>t.Datum).ToDictionary(g=>g.Key,d=>d.ToList());
             return tasksLookup;
         }
+        public async Task<Dictionary<string, List<Done_Task>>> GetDoneTasksForMonthPerProcess(string month)
+        {
+
+            List<Done_Task> tasks = await _firestoreService.GetTasksDoneForMonthAsync(month);
+            var tasksLookup = tasks.GroupBy(t => t.Proces_id).ToDictionary(g => g.Key, d => d.ToList());
+            return tasksLookup;
+        }
     }
 }

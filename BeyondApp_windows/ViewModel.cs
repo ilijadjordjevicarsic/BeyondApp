@@ -81,67 +81,81 @@ namespace BeyondApp_windows
 
         private async void GenerateProductAmountsTable()
         {
-            //TODO
-            if (SelectedReport == null)
+            await CursorHelper.RunWithWaitCursor(async () =>
             {
-                _messageService.ShowMessage("Izaberite mesec");
-                return;
-            }
+                if (SelectedReport == null)
+                {
+                    _messageService.ShowMessage("Izaberite mesec");
+                    return;
+                }
 
-            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id}.xlsx");
+                var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id} - KolicineSirovina.xlsx");
 
-            if (!string.IsNullOrEmpty(fileName))
-            {
-                //FileWriter.WriteReportToExcel(SelectedReport, fileName);
-                _messageService.ShowMessage($"Izveštaj za {SelectedReport.Id} je sačuvan u {fileName}");
-            }
+                if (!string.IsNullOrEmpty(fileName))
+                {
+                    var products = await _productsService.GetAllProductsAndProcessesAsync();
+                    var tasks = await _doneTaskService.GetDoneTasksForMonthPerProcess(SelectedReport.Id);
+                    int month = 0, year = 0;
+                    SelectedReport.GetMonthYear(out month, out year);
+
+                    FileWriter.WriteProductAmountsForMonthReportToExcel(month, year, fileName, tasks, products);
+                    _messageService.ShowMessage($"Izveštaj o kolicinama sirovina za {SelectedReport.Id} je sačuvan u {fileName}");
+                    _openFileService.OpenFile(fileName);
+                }
+            });
         }
         private async void GenerateWorkHoursTable()
         {
-            if (SelectedReport == null)
+            await CursorHelper.RunWithWaitCursor(async () =>
             {
-                _messageService.ShowMessage("Izaberite mesec");
-                return;
-            }
-            if (Workers.Count == 0)
-            {
+                if (SelectedReport == null)
+                {
+                    _messageService.ShowMessage("Izaberite mesec");
+                    return;
+                }
+                if (Workers.Count == 0)
+                {
 
-                await _workerService.LoadAllWorkersAsync(Workers);
-            }
-            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id} - Radni sati.xlsx");
+                    await _workerService.LoadAllWorkersAsync(Workers);
+                }
+                var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id} - Radni sati.xlsx");
 
-            if (!string.IsNullOrEmpty(fileName))
-            {
+                if (!string.IsNullOrEmpty(fileName))
+                {
 
-                var shifts = await _shiftsService.GetWorkerShiftsForMonthAsync(SelectedReport.Id);
-                int month=0, year=0;
-                SelectedReport.GetMonthYear(out month,out year);
-                FileWriter.WriteWorkHoursReportToExcel(month,year,fileName,Workers.ToList(),shifts);
-                _messageService.ShowMessage($"Izveštaj o radnim satima za {SelectedReport.Id} je sačuvan u {fileName}");
-                _openFileService.OpenFile(fileName);
-            }
+                    var shifts = await _shiftsService.GetWorkerShiftsForMonthAsync(SelectedReport.Id);
+                    int month = 0, year = 0;
+                    SelectedReport.GetMonthYear(out month, out year);
+                    FileWriter.WriteWorkHoursReportToExcel(month, year, fileName, Workers.ToList(), shifts);
+                    _messageService.ShowMessage($"Izveštaj o radnim satima za {SelectedReport.Id} je sačuvan u {fileName}");
+                    _openFileService.OpenFile(fileName);
+                }
+            });
         }
         private async void GenerateDailyProcessesTable()
         {
-            if (SelectedReport == null)
+            await CursorHelper.RunWithWaitCursor(async () =>
             {
-                _messageService.ShowMessage("Izaberite mesec");
-                return;
-            }
+                if (SelectedReport == null)
+                {
+                    _messageService.ShowMessage("Izaberite mesec");
+                    return;
+                }
 
-            var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id} - SviProcesiPoDanima.xlsx");
+                var fileName = _fileDialogService.ShowSaveFileDialog($"{SelectedReport.Id} - SviProcesiPoDanima.xlsx");
 
-            if (!string.IsNullOrEmpty(fileName))
-            {
+                if (!string.IsNullOrEmpty(fileName))
+                {
 
-                var doneTasks = await _doneTaskService.GetDoneTasksForMonthPerDay(SelectedReport.Id);
-                var products = await _productsService.GetProductsDictionary();
-                int month = 0, year = 0;
-                SelectedReport.GetMonthYear(out month, out year);
-                FileWriter.WriteDailyProcessesReportToExcel(month,year,fileName,doneTasks,products);
-                _messageService.ShowMessage($"Izveštaj o procesima po danima za {SelectedReport.Id} je sačuvan u {fileName}");
-                _openFileService.OpenFile(fileName);
-            }
+                    var doneTasks = await _doneTaskService.GetDoneTasksForMonthPerDay(SelectedReport.Id);
+                    var products = await _productsService.GetProductsDictionary();
+                    int month = 0, year = 0;
+                    SelectedReport.GetMonthYear(out month, out year);
+                    FileWriter.WriteDailyProcessesReportToExcel(month, year, fileName, doneTasks, products);
+                    _messageService.ShowMessage($"Izveštaj o procesima po danima za {SelectedReport.Id} je sačuvan u {fileName}");
+                    _openFileService.OpenFile(fileName);
+                }
+            });
         }
 
         protected void OnPropertyChanged(string name)

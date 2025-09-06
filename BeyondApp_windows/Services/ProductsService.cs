@@ -11,9 +11,11 @@ namespace BeyondApp_windows.Services
     class ProductsService:IProductsService
     {
         IFireStoreService _firestoreService;
-        public ProductsService(IFireStoreService storeService)
+        IProcessService _processService;
+        public ProductsService(IFireStoreService storeService, IProcessService processService)
         {
             _firestoreService = storeService;
+            _processService = processService;
         }
 
         public async Task<Dictionary<string,Product>> GetProductsDictionary()
@@ -22,6 +24,19 @@ namespace BeyondApp_windows.Services
             List<Product> products=await _firestoreService.GetProductsAsync();
             var productsLookup = products.ToDictionary(p => p.Id);
             return productsLookup;
+        }
+        public async Task<List<Product>>GetAllProductsAndProcessesAsync()
+        {
+
+            List<Product> products = await _firestoreService.GetProductsAsync();
+            var tasks = products.Select(async product =>
+            {
+                var processes = await _processService.LoadProcessesForProduct(product.Id);
+                product.Processes = processes;
+            });
+
+            await Task.WhenAll(tasks);
+            return products;
         }
     }
 }

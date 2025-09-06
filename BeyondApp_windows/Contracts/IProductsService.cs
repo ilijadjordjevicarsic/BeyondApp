@@ -10,5 +10,6 @@ namespace BeyondApp_windows.Contracts
     interface IProductsService
     {
         Task<Dictionary<string, Product>> GetProductsDictionary();
+        Task<List<Product>> GetAllProductsAndProcessesAsync();
     }
 }
