@@ -12,6 +12,7 @@ namespace BeyondApp_windows.Utils
 {
     internal static class FileWriter
     {
+
         public static void WriteDailyProcessesReportToExcel(int month, int year, string filePath, Dictionary<string, List<Done_Task>> tasks, Dictionary<string, Product>allProducts )
         {
             var workbook = new XLWorkbook();
@@ -59,21 +60,27 @@ namespace BeyondApp_windows.Utils
                     for (int i = 0; i < tasksForDay.Count; i++)
                     {
                         var task = tasksForDay[i];
-                        worksheet.Cell(2 + i, 1).Value = task.Proces_id;
-                        worksheet.Cell(2 + i, 2).Value = task.Proizvod_ime;
+                        worksheet.Cell(2 + i, 1).Value = task.Proces_id ?? "";
 
-                        worksheet.Cell(2 + i, 3).Value = task.Proces_ime;
+                        worksheet.Cell(2 + i, 2).Value = task.Proizvod_ime ?? "";
 
-                        worksheet.Cell(2 + i, 4).Value = task.Radnik_ime;
+                        worksheet.Cell(2 + i, 3).Value = task.Proces_ime ?? "";
 
-                        worksheet.Cell(2 + i, 5).Value = task.Pocetak;
+                        worksheet.Cell(2 + i, 4).Value = task.Radnik_ime ?? "";
 
-                        worksheet.Cell(2 + i, 6).Value = task.Kraj;
+                        worksheet.Cell(2 + i, 5).Value = task.Pocetak ?? "";
+
+                        worksheet.Cell(2 + i, 6).Value = task.Kraj ?? "";
 
                         worksheet.Cell(2 + i, 7).Value = task.Kolicina;
-                        var productKey = task.Proces_id.Substring(0, 3);
+                        string? productKey = null;
 
-                        if (allProducts.TryGetValue(productKey, out var product))
+                        if (!string.IsNullOrWhiteSpace(task.Proces_id) && task.Proces_id.Length >= 3)
+                        {
+                            productKey = task.Proces_id.Substring(0, 3);
+                        }
+
+                        if (!string.IsNullOrEmpty(productKey) && allProducts.TryGetValue(productKey, out var product))
                         {
                             worksheet.Cell(2 + i, 8).Value = task.Kolicina * product.KgPoKomadu;
                         }
@@ -137,8 +144,8 @@ namespace BeyondApp_windows.Utils
 
             for(int i=0;i<workers.Count;i++)
             {
-                worksheet.Cell(3+i, 1).Value = workers[i].Id;
-                worksheet.Cell(3 + i, 2).Value = workers[i].Name;
+                worksheet.Cell(3+i, 1).Value = workers[i].Id??"";
+                worksheet.Cell(3 + i, 2).Value = workers[i].Name??"";
                 var workerShifts = shifts.TryGetValue(workers[i].Id, out var temp)
                     ? temp
                     : new Dictionary<string, List<Shift>>();
@@ -158,39 +165,6 @@ namespace BeyondApp_windows.Utils
             worksheet.Columns().AdjustToContents();
 
             workbook.SaveAs(filePath);
-        }
-        public static void WriteReportsToExcel(List<Report>reports,string filePath)
-        {
-            using (var workbook = new XLWorkbook())
-            {
-                var worksheet = workbook.Worksheets.Add("Sheet1");
-
-                // Header
-                worksheet.Cell(1, 1).Value = "ID";
-
-
-                for (int i = 0; i < reports.Count; i++)
-                {
-                    worksheet.Cell(2+i, 1).Value = reports[i].Id;
-                }
-                
-                workbook.SaveAs(filePath);
-            }
-        }
-        public static void WriteReportToExcel(Report report, string filePath)
-        {
-            if (report == null) return;
-            using (var workbook = new XLWorkbook())
-            {
-                var worksheet = workbook.Worksheets.Add(report.Id);
-
-                // Header
-                worksheet.Cell(1, 1).Value = "ID";
-
-                worksheet.Cell(2, 1).Value = report.Id;
-                
-                workbook.SaveAs(filePath);
-            }
         }
     }
 }
