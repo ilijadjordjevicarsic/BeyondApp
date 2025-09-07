@@ -208,6 +208,12 @@ namespace BeyondApp_windows.Utils
 
                         var worksheet = workbook.Worksheets.Add($"{day}.{month}");
 
+                        var leftRange = worksheet.Range("A1:C1");
+                        leftRange.Style.Border.OutsideBorder= XLBorderStyleValues.Thick;
+                        var middleRange = worksheet.Range("D1:F1");
+                        middleRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+                        var rightRange = worksheet.Range("G1:H1");
+                        rightRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
                         var idCell = worksheet.Cell(1, 1);
                         idCell.Value = "ID";
                         idCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#A9D18E");
@@ -255,6 +261,7 @@ namespace BeyondApp_windows.Utils
                             worksheet.Cell(2 + i, 6).Value = task.Kraj ?? "";
 
                             worksheet.Cell(2 + i, 7).Value = task.Kolicina;
+                            worksheet.Cell(2 + i, 7).Style.Fill.BackgroundColor = XLColor.FromHtml("#FFD5D5");
                             string? productKey = null;
 
                             if (!string.IsNullOrWhiteSpace(task.Proces_id) && task.Proces_id.Length >= 3)
@@ -265,6 +272,7 @@ namespace BeyondApp_windows.Utils
                             if (!string.IsNullOrEmpty(productKey) && allProducts.TryGetValue(productKey, out var product))
                             {
                                 worksheet.Cell(2 + i, 8).Value = task.Kolicina * product.KgPoKomadu;
+                                worksheet.Cell(2 + i, 8).Style.Fill.BackgroundColor = XLColor.FromHtml("#FFD5D5");
                             }
                             else
                             {
@@ -275,7 +283,12 @@ namespace BeyondApp_windows.Utils
                                 cell.Style.Fill.BackgroundColor = XLColor.Red;
 
                             }
+
+                            worksheet.Range(worksheet.Cell(2+i, 1).Address, worksheet.Cell(2+i, 8).Address).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
                         }
+                        worksheet.Range(worksheet.Cell(2, 7).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), 8).Address).Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+
+                        worksheet.Range(worksheet.Cell(2 , 3).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), 3).Address).Style.Border.RightBorder = XLBorderStyleValues.Thin;
                         worksheet.Columns().AdjustToContents(1, 10, 500);
                         worksheet.RangeUsed().Style.NumberFormat.Format = "0.00";
                         worksheet.RangeUsed().Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
@@ -351,12 +364,12 @@ namespace BeyondApp_windows.Utils
                         hoursCell.Value = hours;
                         if(j%2==0)
                         {
-                            hoursCell.Style.Fill.BackgroundColor = XLColor.FromHtml("9DC3E6");
+                            hoursCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#9DC3E6");
                         }
                         else
                         {
 
-                            hoursCell.Style.Fill.BackgroundColor = XLColor.FromHtml("BDD7EE");
+                            hoursCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#BDD7EE");
                         }
                     }
                     worksheet.Range(worksheet.Cell(3 + i, 1).Address, worksheet.Cell(3 + i, worksheet.LastColumnUsed().ColumnNumber()).Address).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
@@ -364,7 +377,7 @@ namespace BeyondApp_windows.Utils
                     worksheet.Cell(3 + i, 3 + daysInMonth).FormulaA1 = $"SUM({worksheet.Cell(3 + i, 3).Address}:{worksheet.Cell(3 + i, 2 + daysInMonth).Address})";
                 }
                 worksheet.Range(worksheet.Cell(3, worksheet.LastColumnUsed().ColumnNumber()).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), worksheet.LastColumnUsed().ColumnNumber()).Address)
-                    .Style.Fill.BackgroundColor = XLColor.FromHtml("FFD5D5");
+                    .Style.Fill.BackgroundColor = XLColor.FromHtml("#FFD5D5");
                 worksheet.Range(worksheet.Cell(1, worksheet.LastColumnUsed().ColumnNumber()).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), worksheet.LastColumnUsed().ColumnNumber()).Address)
                     .Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
                 worksheet.Range(worksheet.Cell(1, 1).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), 1).Address)
