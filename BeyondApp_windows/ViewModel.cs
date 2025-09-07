@@ -93,14 +93,21 @@ namespace BeyondApp_windows
 
                 if (!string.IsNullOrEmpty(fileName))
                 {
-                    var products = await _productsService.GetAllProductsAndProcessesAsync();
+                    var products =await _productsService.GetAllProductsAndProcessesAsync();
                     var tasks = await _doneTaskService.GetDoneTasksForMonthPerProcess(SelectedReport.Id);
                     int month = 0, year = 0;
                     SelectedReport.GetMonthYear(out month, out year);
 
-                    FileWriter.WriteProductAmountsForMonthReportToExcel(month, year, fileName, tasks, products);
-                    _messageService.ShowMessage($"Izveštaj o kolicinama sirovina za {SelectedReport.Id} je sačuvan u {fileName}");
-                    _openFileService.OpenFile(fileName);
+                    if (FileWriter.WriteProductAmountsForMonthReportToExcel(month, year, fileName, tasks, products))
+                    {
+                        _messageService.ShowMessage($"Izveštaj o kolicinama sirovina za {SelectedReport.Id} je sačuvan u {fileName}");
+                        _openFileService.OpenFile(fileName);
+                    }
+                    else
+                    {
+
+                        _messageService.ShowMessage($"Zatvorie fajl {fileName} i pokusajte ponovo");
+                    }
                 }
             });
         }
@@ -126,9 +133,16 @@ namespace BeyondApp_windows
                     var shifts = await _shiftsService.GetWorkerShiftsForMonthAsync(SelectedReport.Id);
                     int month = 0, year = 0;
                     SelectedReport.GetMonthYear(out month, out year);
-                    FileWriter.WriteWorkHoursReportToExcel(month, year, fileName, Workers.ToList(), shifts);
-                    _messageService.ShowMessage($"Izveštaj o radnim satima za {SelectedReport.Id} je sačuvan u {fileName}");
-                    _openFileService.OpenFile(fileName);
+                    if (FileWriter.WriteWorkHoursReportToExcel(month, year, fileName, Workers.ToList(), shifts))
+                    {
+                        _messageService.ShowMessage($"Izveštaj o radnim satima za {SelectedReport.Id} je sačuvan u {fileName}");
+                        _openFileService.OpenFile(fileName);
+                    }
+                    else
+                    {
+
+                        _messageService.ShowMessage($"Zatvorie fajl {fileName} i pokusajte ponovo");
+                    }
                 }
             });
         }
@@ -151,9 +165,16 @@ namespace BeyondApp_windows
                     var products = await _productsService.GetProductsDictionary();
                     int month = 0, year = 0;
                     SelectedReport.GetMonthYear(out month, out year);
-                    FileWriter.WriteDailyProcessesReportToExcel(month, year, fileName, doneTasks, products);
-                    _messageService.ShowMessage($"Izveštaj o procesima po danima za {SelectedReport.Id} je sačuvan u {fileName}");
-                    _openFileService.OpenFile(fileName);
+                    if (FileWriter.WriteDailyProcessesReportToExcel(month, year, fileName, doneTasks, products))
+                    {
+                        _messageService.ShowMessage($"Izveštaj o procesima po danima za {SelectedReport.Id} je sačuvan u {fileName}");
+                        _openFileService.OpenFile(fileName);
+                    }
+                    else
+                    {
+
+                        _messageService.ShowMessage($"Zatvorie fajl {fileName} i pokusajte ponovo");
+                    }
                 }
             });
         }
