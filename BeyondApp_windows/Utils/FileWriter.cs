@@ -1,9 +1,11 @@
 ﻿using BeyondApp_windows.Models;
 using ClosedXML.Excel;
 using DocumentFormat.OpenXml.Bibliography;
+using DocumentFormat.OpenXml.ExtendedProperties;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -22,6 +24,40 @@ namespace BeyondApp_windows.Utils
             worksheet.Range("B1:B2").Merge().Value = "Sirovina";
             worksheet.Range("C1:C2").Merge().Value = "Proces";
 
+            int column = 4;
+            List<IXLAddress> sumAddresses = new List<IXLAddress>();
+            List<int>weekendColumns=new List<int>();
+            Dictionary<int,int>dayColumns=new Dictionary<int,int>();
+            IXLAddress firstCellInWeek = worksheet.Cell(3, column).Address;
+            for (int day = 1; day <= daysInMonth; day++)
+            {
+                dayColumns[day] = column;
+                var cultureInfo = new CultureInfo("sr-Latn-RS");
+                DayOfWeek dayOfWeek = new DateTime(year,month,day).DayOfWeek;
+
+                var dayName=cultureInfo.DateTimeFormat.GetDayName(dayOfWeek);
+                var cell = worksheet.Cell(2, column);
+                cell.Value = $"{dayName}{Environment.NewLine}{day}.{month}.";
+                cell.Style.Alignment.WrapText = true;
+
+                if (dayOfWeek==DayOfWeek.Sunday||dayOfWeek==DayOfWeek.Saturday)
+                {
+                    weekendColumns.Add(column);
+                }
+                column++;
+                if (dayOfWeek == DayOfWeek.Thursday)
+                {
+                    worksheet.Cell(2, column).Value="UKUPNO";
+                    var sumCell = worksheet.Cell(3, column);
+                    sumCell.FormulaA1 = $"SUM({firstCellInWeek}:{worksheet.Cell(3,column-1).Address})";
+                    sumAddresses.Add(sumCell.Address);
+                    column++;
+
+                    firstCellInWeek = worksheet.Cell(3, column).Address;
+                }
+            }
+            worksheet.Range(worksheet.Cell(1, 4).Address, worksheet.Cell(1, column - 1).Address).Merge().Value = "Kolicina u kg";
+            
             int row = 3;
             for (int i = 0; i < allProducts.Count; i++)
             {
@@ -29,14 +65,56 @@ namespace BeyondApp_windows.Utils
                 worksheet.Range(worksheet.Cell(row, 2).Address, worksheet.Cell(row + product.Processes.Count - 1, 2).Address).Merge().Value = product.Ime;
                 for (int j = 0; j < product.Processes.Count; j++)
                 {
-                    worksheet.Cell(row + j, 1).Value = product.Processes[j].Id;
-                    worksheet.Cell(row + j, 3).Value = product.Processes[j].Ime;
+                    var process= product.Processes[j];
+                    worksheet.Cell(row + j, 1).Value = process.Id??"";
+                    worksheet.Cell(row + j, 3).Value = process.Ime??"";
+                    List<Done_Task> processTasks = new List<Done_Task>();
+
+                    if (!string.IsNullOrWhiteSpace(process.Id) && tasks.TryGetValue(process.Id, out var foundTasks))
+                    {
+                        processTasks = foundTasks;
+                    }
+                    foreach(var task in processTasks)
+                    {
+
+                        if (!string.IsNullOrWhiteSpace(task.Datum))
+                        {
+                            int day = 0;
+                            var parts = task.Datum.Split('.');
+                            if (parts.Length >= 1 && int.TryParse(parts[0], out int parsedDay))
+                            {
+                                day = parsedDay;
+
+                                var taskCell = worksheet.Cell(row, dayColumns[day]);
+                                double value = taskCell.IsEmpty() ? 0 : taskCell.GetDouble();
+                                taskCell.Value = value + (task.Kolicina*product.KgPoKomadu);
+                            }
+                        }
+                    }
                 }
                 row += product.Processes.Count;
 
             }
+            foreach(var address in sumAddresses)
+            {
+                for (int i = 4; i < row; i++)
+                {
+                    worksheet.Cell(address.RowNumber,address.ColumnNumber).CopyTo(worksheet.Cell(i, address.ColumnNumber));
+                }
+                
+            }
+            int offset = 0;
+            foreach(var colNumber in weekendColumns)
+            {
+                var usedCells = worksheet.Column(colNumber-offset).CellsUsed(c => c.Address.RowNumber > 2);
+                if(!usedCells.Any())
+                {
+                   worksheet.Column(colNumber-offset).Delete();
+                    offset++;
+                }
+            }
             worksheet.Columns().AdjustToContents();
-
+            //TODO catch error if its open in another process
             workbook.SaveAs(filePath);
         }
         public static void WriteDailyProcessesReportToExcel(int month, int year, string filePath, Dictionary<string, List<Done_Task>> tasks, Dictionary<string, Product>allProducts )
