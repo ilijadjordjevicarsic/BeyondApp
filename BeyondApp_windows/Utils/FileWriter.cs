@@ -347,13 +347,36 @@ namespace BeyondApp_windows.Utils
                         {
                             hours = dayShifts.Sum(s => s.WorkHours());
                         }
+                        var hoursCell = worksheet.Cell(3 + i, 3 + j);
+                        hoursCell.Value = hours;
+                        if(j%2==0)
+                        {
+                            hoursCell.Style.Fill.BackgroundColor = XLColor.FromHtml("9DC3E6");
+                        }
+                        else
+                        {
 
-                        worksheet.Cell(3 + i, 3 + j).Value = hours;
+                            hoursCell.Style.Fill.BackgroundColor = XLColor.FromHtml("BDD7EE");
+                        }
                     }
+                    worksheet.Range(worksheet.Cell(3 + i, 1).Address, worksheet.Cell(3 + i, worksheet.LastColumnUsed().ColumnNumber()).Address).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+                    worksheet.Range(worksheet.Cell(3 + i, 1).Address, worksheet.Cell(3 + i, worksheet.LastColumnUsed().ColumnNumber()).Address).Style.Border.TopBorder = XLBorderStyleValues.Thin;
                     worksheet.Cell(3 + i, 3 + daysInMonth).FormulaA1 = $"SUM({worksheet.Cell(3 + i, 3).Address}:{worksheet.Cell(3 + i, 2 + daysInMonth).Address})";
                 }
+                worksheet.Range(worksheet.Cell(3, worksheet.LastColumnUsed().ColumnNumber()).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), worksheet.LastColumnUsed().ColumnNumber()).Address)
+                    .Style.Fill.BackgroundColor = XLColor.FromHtml("FFD5D5");
+                worksheet.Range(worksheet.Cell(1, worksheet.LastColumnUsed().ColumnNumber()).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), worksheet.LastColumnUsed().ColumnNumber()).Address)
+                    .Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+                worksheet.Range(worksheet.Cell(1, 1).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), 1).Address)
+                    .Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+                worksheet.Range(worksheet.Cell(1, 2).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), 2).Address)
+                    .Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+                worksheet.Range(worksheet.Cell(1, 3).Address, worksheet.Cell(worksheet.LastRowUsed().RowNumber(), worksheet.LastColumnUsed().ColumnNumber()- 1).Address)
+                    .Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+                worksheet.Range(worksheet.Cell(1, 3).Address, worksheet.Cell(2, worksheet.LastColumnUsed().ColumnNumber() - 1).Address)
+                    .Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
 
-                worksheet.Columns().AdjustToContents(1, 10, 500);
+                worksheet.Columns().AdjustToContents(1, 5, 500);
                 worksheet.RangeUsed().Style.NumberFormat.Format = "0.00";
                 worksheet.RangeUsed().Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
                 worksheet.RangeUsed().Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
