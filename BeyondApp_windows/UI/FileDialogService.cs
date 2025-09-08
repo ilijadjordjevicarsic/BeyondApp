@@ -13,7 +13,9 @@ namespace BeyondApp_windows.UI
         {
             SaveFileDialog saveDialog = new SaveFileDialog
             {
+                CheckPathExists = true,
                 DefaultExt = "xlsx",
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 Filter = "Excel Workbook (*.xlsx)|*.xlsx|Excel 97-2003 Workbook (*.xls)|*.xls",
                 FileName = defaultFileName
             };
