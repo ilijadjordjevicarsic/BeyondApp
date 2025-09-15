@@ -1027,7 +1027,7 @@ const tasks = {
       procesi: [
         {
           id: 3291,
-          ime: "Maitake gljiva u prahu 100g",
+          ime: "Etiketiranje",
           normativ: 0,
           mernaJedinica: "kom",
         },

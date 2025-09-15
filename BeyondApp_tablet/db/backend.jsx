@@ -56,11 +56,11 @@ export async function dodajZavrsenTask(task, kolicina) {
     seconds = seconds < 10 ? "0" + seconds : seconds;
 
     task = {
-      radnik_id: task.radnikId,
-      radnik_ime: task.radnikIme,
-      proces_id: task.taskId,
-      proces_ime: task.taskIme,
-      proizvod_ime: task.sirovinaIme,
+      radnik_id: task.radnikId.toString(),
+      radnik_ime: task.radnikIme.toString(),
+      proces_id: task.taskId.toString(),
+      proces_ime: task.taskIme.toString(),
+      proizvod_ime: task.sirovinaIme.toString(),
       pocetak: task.pocetakTaska,
       kraj: `${hours}:${minutes}:${seconds}`,
       kolicina: kolicina,

@@ -26,6 +26,7 @@ const OdabirTaskova = () => {
   const [pendingTasks, setPendingTasks] = useState(false);
 
   const noviTask = () => {
+    console.log(state.trenutniTaskovi);
     setPendingTasks(true);
     setDugmici([false, false, false, false, true]);
   };
@@ -177,56 +178,42 @@ const OdabirTaskova = () => {
                 );
               })) ||
           (pendingTasks &&
-            state.trenutniTaskovi
-              .sort((a, b) => {
-                return a.ime.localeCompare(b.ime);
-              })
-              .map((item) => {
-                // console.log(item);
-                // console.log(item.radnikId + " " + state.trenutniRadnik.id);
-                if (item.radnikId == state.trenutniRadnik.id) {
-                  switch (Math.floor(item.taskId / 1000)) {
-                    case 1: {
-                      tasks.proizvodnja.map((task) => {
-                        if (task.id === item.taskId / 10)
-                          return (
-                            <zapocetTask></zapocetTask>
-                            // <Task
-                            //   ime={task.ime}
-                            //   source={task.source}
-                            //   procesi={task.procesi}
-                            //   zapocetProces={item}
-                            //   item={task}
-                            //   osoba={state.trenutniRadnik}
-                            //   key={task.id}
-                            //   callback={setPendingTasks}
-                            // ></Task>
-                          );
-                      });
-                    }
-                    case 2: {
-                      // let task = tasks.prerada.find(
-                      //   (task) =>
-                      //     String(item.taskId).substring(0, 3) == String(task.id)
-                      // );
-                      // let proces = task.procesi.find(
-                      //   (proces) => proces.id == item.taskId
-                      // );
-                      // console.log(proces);
-
-                      return (
-                        <ZapocetTask
-                          trenutniTask={item}
-                          key={item.taskId}
-                          callback={gotovTask}
-                        ></ZapocetTask>
-                      );
-                    }
-                    case 3: {
-                    }
+            state.trenutniTaskovi.map((item) => {
+              if (item.radnikId == state.trenutniRadnik.id) {
+                switch (Math.floor(item.taskId / 1000)) {
+                  case 1: {
+                    tasks.proizvodnja.map((task) => {
+                      if (task.id === item.taskId / 10)
+                        return (
+                          <ZapocetTask
+                            trenutniTask={item}
+                            key={item.taskId}
+                            callback={gotovTask}
+                          ></ZapocetTask>
+                        ); //TODO: ASAI
+                    });
+                  }
+                  case 2: {
+                    return (
+                      <ZapocetTask
+                        trenutniTask={item}
+                        key={item.taskId}
+                        callback={gotovTask}
+                      ></ZapocetTask>
+                    );
+                  }
+                  case 3: {
+                    return (
+                      <ZapocetTask
+                        trenutniTask={item}
+                        key={item.taskId}
+                        callback={gotovTask}
+                      ></ZapocetTask>
+                    );
                   }
                 }
-              }))}
+              }
+            }))}
       </ScrollView>
     </View>
   );

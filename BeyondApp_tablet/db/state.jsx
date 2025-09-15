@@ -100,7 +100,6 @@ export const reducer = (state, action) => {
           },
         ],
       };
-      temp.trenutniTaskovi.sort((a, b) => a.taskId.localeCompare(b.taskId));
       return temp;
     }
     case ACTIONS.ENTER_TASK: {
