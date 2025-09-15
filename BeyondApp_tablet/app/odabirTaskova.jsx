@@ -26,7 +26,6 @@ const OdabirTaskova = () => {
   const [pendingTasks, setPendingTasks] = useState(false);
 
   const noviTask = () => {
-    console.log(state.trenutniTaskovi);
     setPendingTasks(true);
     setDugmici([false, false, false, false, true]);
   };
@@ -51,12 +50,11 @@ const OdabirTaskova = () => {
 
   useEffect(() => {
     navigation.setOptions({ headerTitle: `${state.trenutniRadnik.ime}` });
-    console.log(state);
   }, [navigation]);
 
   return (
-    <View>
-      {state.trenutnaLokacija == "Nis" && (
+    <View style={{ flex: 1 }}>
+      {(state.trenutnaLokacija == "Nis" && (
         <View style={styles.container}>
           <View id="dugmici" style={styles.btnView}>
             {!pendingTasks && (
@@ -219,9 +217,20 @@ const OdabirTaskova = () => {
                 }))}
           </ScrollView>
         </View>
+      )) || (
+        <View style={styles.komercijalistaView}>
+          <Pressable style={styles.komercijalistaBtn} onPress={() => {}}>
+            <DefaultText style={styles.komercijalistaTxt}>
+              Transport
+            </DefaultText>
+          </Pressable>
+          <Pressable style={styles.komercijalistaBtn} onPress={() => {}}>
+            <DefaultText style={styles.komercijalistaTxt}>
+              Komercijalne aktivnosti
+            </DefaultText>
+          </Pressable>
+        </View>
       )}
-      ||
-      {}
     </View>
   );
 };
@@ -281,26 +290,25 @@ const styles = StyleSheet.create({
   startedTasksView: {},
   startedTasksTxt: {},
   startedTasksIme: {},
-  // task: {
-  //   flex: 1,
-  //   flexDirection: "row",
-  //   flexDirection: "column-reverse",
-  //   alignItems: "center",
-  //   minWidth: 200,
-  //   minHeight: 200,
-  //   padding: 15,
-  //   margin: 15,
-  //   borderWidth: 2,
-  //   borderColor: Colors.blue,
-  //   borderRadius: 30,
-  //   backgroundColor: Colors.lightBlue,
-  // },
-  // taskPhoto: {
-  //   resizeMode: "center",
-  //   // borderWidth: 3,
-  // },
-  // taskText: {
-  //   fontSize: 23,
-  //   paddingTop: 10,
-  // },
+  komercijalistaView: {
+    flex: 1,
+    // flexDirection: "row",
+    width: "100%",
+    backgroundColor: Colors.lightRed,
+    justifyContent: "space-evenly",
+    alignItems: "center",
+  },
+  komercijalistaBtn: {
+    padding: 20,
+    // margin: 25,
+    paddingHorizontal: 30,
+    backgroundColor: Colors.white,
+    borderColor: Colors.darkRed,
+    borderRadius: 20,
+  },
+  komercijalistaTxt: {
+    fontSize: 23,
+    fontWeight: "600",
+    color: Colors.darkRed,
+  },
 });

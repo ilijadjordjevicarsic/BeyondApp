@@ -12,14 +12,16 @@ import { useState, useEffect } from "react";
 // import { fetchRadnici } from "../db/backend";
 import radnici from "../db/radnici";
 import StateManager, { ACTIONS, reducer, useStateContext } from "../db/state";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Modal } from "react-native";
 import { DefaultText } from "../components/text";
 import { dodajSirovineUBazu } from "../db/backend";
 import OdabirMesta from "./odabirMesta";
+import useLocation from "../hooks/useLocation";
 
 const Home = () => {
   let { state, dispatch } = useStateContext();
+  const { latitude, longitude, errorExists, errorMessage } = useLocation();
   const [modalVisible, setModalVisible] = useState(false);
   const [trenutnaOsoba, setTrenutnaOsoba] = useState({});
 
@@ -180,7 +182,10 @@ const Home = () => {
     //     </TouchableOpacity>
     //   </Modal>
     // </View>
-    <OdabirMesta></OdabirMesta>
+    <OdabirMesta
+      errorExists={errorExists}
+      errorMessage={errorMessage}
+    ></OdabirMesta>
   );
 };
 

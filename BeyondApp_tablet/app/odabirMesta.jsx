@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
 
-const OdabirMesta = () => {
+const OdabirMesta = (props) => {
   const [pressed, setPressed] = useState([false, false, false]);
   const { state, dispatch } = useStateContext();
 
@@ -68,8 +68,11 @@ const OdabirMesta = () => {
           pressed[2] && { backgroundColor: Colors.darkGreen },
         ]}
         onPress={() => {
-          changeLocation("Teren");
-          router.push("/radniciPage");
+          if (props.errorExists == true) alert(props.errorMessage);
+          else {
+            changeLocation("Teren");
+            router.push("/radniciPage");
+          }
         }}
         onPressIn={() => {
           setPressed([false, false, true]);

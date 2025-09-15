@@ -53,7 +53,11 @@ const RadniciPage = () => {
         <ScrollView style={styles.scrollContainer}>
           {state.radnici
             .filter((item) => {
-              if (pocetniIdRadnika == "3") return item.komercijalista == true;
+              let temp = radnici.find((nestedItem) => {
+                return item.id == nestedItem.id;
+              });
+              if (temp !== undefined && temp.komercijalista == true)
+                return true;
               return item.id.startsWith(pocetniIdRadnika);
             })
             .map((radnik) => {

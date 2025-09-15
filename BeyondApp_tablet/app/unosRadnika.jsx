@@ -16,9 +16,11 @@ import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
 import { useState, useEffect } from "react";
 import { DefaultText } from "../components/text";
+import useLocation from "../hooks/useLocation";
 
 const UnosRadnika = () => {
   const { state, dispatch } = useStateContext();
+  const { latitude, longitude, errorMessage, getUserLocation } = useLocation();
 
   async function unesi(id) {
     let osoba = radnici.find((doc) => doc.id == id);
@@ -50,7 +52,9 @@ const UnosRadnika = () => {
 
   const filteredRadnici = radnici
     .filter((item) => {
-      if (pocetniIdRadnika == "3") return item.komercijalista == true;
+      if (pocetniIdRadnika == "3") {
+        return item.komercijalista == true;
+      }
       return item.id.startsWith(pocetniIdRadnika) && item.flagI == true;
     })
     .filter((item) => {
@@ -138,9 +142,14 @@ const UnosRadnika = () => {
                     <Pressable
                       onPress={() => {
                         if (password == trenutnaOsoba.password) {
+                          getUserLocation().then(
+                            (response) => {
+                              console.warn("Odavde se loguje: ", response);
+                              unesi(trenutnaOsoba.id).then(() => router.back());
+                            } //TODO: ovdo sporo radi, popraviti
+                          );
                           setWrongPass(false);
                           setModalVisible(false);
-                          unesi(trenutnaOsoba.id).then(router.back());
                         } else {
                           setWrongPass(true);
                         }
@@ -173,7 +182,7 @@ const UnosRadnika = () => {
                     <Pressable
                       onPress={() => {
                         setModalVisible(false);
-                        unesi(trenutnaOsoba.id).then(router.back());
+                        unesi(trenutnaOsoba.id).then(() => router.back());
                       }}
                       style={[
                         styles.modalBtn,
