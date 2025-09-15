@@ -9,6 +9,7 @@ namespace BeyondApp_windows.UI
     public interface IMessageService
     {
         void ShowMessage(string message);
+        Task ShowErrors(Func<Task> func);
     }
 
 }

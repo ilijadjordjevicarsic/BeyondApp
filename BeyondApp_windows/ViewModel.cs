@@ -67,11 +67,11 @@ namespace BeyondApp_windows
             _productsService = productsService;
             _openFileService = openFileService;
             _ = LoadDataAsync();
-            GenerateProductAmountsTableCommand = new RelayCommand(GenerateProductAmountsTable, () => SelectedReport != null);
+            GenerateProductAmountsTableCommand = new RelayCommand(()=> { _ = _messageService.ShowErrors(GenerateProductAmountsTable); }, () => SelectedReport != null);
 
-            GenerateWorkHoursTableCommand = new RelayCommand(GenerateWorkHoursTable, () => SelectedReport != null);
+            GenerateWorkHoursTableCommand = new RelayCommand(()=> { _ = _messageService.ShowErrors(GenerateWorkHoursTable); }, () => SelectedReport != null);
 
-            GenerateDailyProcessesTableCommand = new RelayCommand(GenerateDailyProcessesTable, () => SelectedReport != null);
+            GenerateDailyProcessesTableCommand = new RelayCommand(()=> { _ = _messageService.ShowErrors(GenerateDailyProcessesTable); }, () => SelectedReport != null);
         }
 
         private async Task LoadDataAsync()
@@ -79,7 +79,7 @@ namespace BeyondApp_windows
             await _reportService.LoadAllReportsAsync(Reports);
         }
 
-        private async void GenerateProductAmountsTable()
+        private async Task GenerateProductAmountsTable()
         {
             await CursorHelper.RunWithWaitCursor(async () =>
             {
@@ -106,12 +106,12 @@ namespace BeyondApp_windows
                     else
                     {
 
-                        _messageService.ShowMessage($"Zatvorie fajl {fileName} i pokusajte ponovo");
+                        _messageService.ShowMessage($"Zatvorite fajl {fileName} i pokusajte ponovo");
                     }
                 }
             });
         }
-        private async void GenerateWorkHoursTable()
+        private async Task GenerateWorkHoursTable()
         {
             await CursorHelper.RunWithWaitCursor(async () =>
             {
@@ -141,12 +141,12 @@ namespace BeyondApp_windows
                     else
                     {
 
-                        _messageService.ShowMessage($"Zatvorie fajl {fileName} i pokusajte ponovo");
+                        _messageService.ShowMessage($"Zatvorite fajl {fileName} i pokusajte ponovo");
                     }
                 }
             });
         }
-        private async void GenerateDailyProcessesTable()
+        private async Task GenerateDailyProcessesTable()
         {
             await CursorHelper.RunWithWaitCursor(async () =>
             {
@@ -173,7 +173,7 @@ namespace BeyondApp_windows
                     else
                     {
 
-                        _messageService.ShowMessage($"Zatvorie fajl {fileName} i pokusajte ponovo");
+                        _messageService.ShowMessage($"Zatvorite fajl {fileName} i pokusajte ponovo");
                     }
                 }
             });

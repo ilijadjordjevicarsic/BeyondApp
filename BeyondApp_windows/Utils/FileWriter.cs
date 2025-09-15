@@ -180,6 +180,7 @@ namespace BeyondApp_windows.Utils
                 var thickHeaderRange = worksheet.Range(worksheet.Cell(1, 3).Address, worksheet.Cell(2, worksheet.LastColumnUsed().ColumnNumber()).Address);
                 thickHeaderRange.Style.Border.SetOutsideBorder(XLBorderStyleValues.Thick);
 
+
                 workbook.SaveAs(filePath);
                 return true;
             }
@@ -395,6 +396,7 @@ namespace BeyondApp_windows.Utils
                 worksheet.RangeUsed().Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                 worksheet.RangeUsed().Style.Alignment.WrapText = true;
 
+
                 workbook.SaveAs(filePath);
                 return true;
             }
@@ -406,6 +408,8 @@ namespace BeyondApp_windows.Utils
         }
         static bool IsFileLocked(string path)
         {
+            if (!File.Exists(path))
+                return false;
             try
             {
                 using (var stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
