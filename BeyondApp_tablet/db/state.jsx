@@ -11,6 +11,7 @@ export const ACTIONS = {
   TASK_START: "task_start",
   TASK_END: "task_end",
   ENTER_TASK: "enter_task",
+  CHANGE_LOCATION: "change_location",
 };
 
 const StateContext = createContext();
@@ -114,6 +115,10 @@ export const reducer = (state, action) => {
       let tempState = { ...state, trenutniTaskovi: temp };
       return tempState;
     }
+    case ACTIONS.CHANGE_LOCATION: {
+      let tempState = { ...state, trenutnaLokacija: action.location };
+      return tempState;
+    }
     default:
       throw new Error("Unhandled action type: " + action.type);
   }
@@ -121,6 +126,7 @@ export const reducer = (state, action) => {
 const initState = {
   radnici: [],
   trenutniTaskovi: [],
+  trenutnaLokacija: null,
   lastActionResult: null,
 };
 

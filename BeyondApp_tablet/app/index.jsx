@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import { Modal } from "react-native";
 import { DefaultText } from "../components/text";
 import { dodajSirovineUBazu } from "../db/backend";
+import OdabirMesta from "./odabirMesta";
 
 const Home = () => {
   let { state, dispatch } = useStateContext();
@@ -44,141 +45,142 @@ const Home = () => {
   }
 
   return (
-    <View id="sveobuhvatniContainer" style={styles.container}>
-      <View id="containerZaScrollView" style={styles.scrollContainer}>
-        <ScrollView style={styles.scrollContainer}>
-          {state.radnici.map((radnik) => {
-            return (
-              <Pressable
-                key={radnik.id}
-                style={styles.radnikListItem}
-                onPress={() => {
-                  noviTask(radnik).then(() => {
-                    router.push("/odabirTaskova");
-                  });
-                }}
-              >
-                <DefaultText style={styles.radnikListText}>
-                  {radnik.ime}
-                </DefaultText>
+    // <View id="sveobuhvatniContainer" style={styles.container}>
+    //   <View id="containerZaScrollView" style={styles.scrollContainer}>
+    //     <ScrollView style={styles.scrollContainer}>
+    //       {state.radnici.map((radnik) => {
+    //         return (
+    //           <Pressable
+    //             key={radnik.id}
+    //             style={styles.radnikListItem}
+    //             onPress={() => {
+    //               noviTask(radnik).then(() => {
+    //                 router.push("/odabirTaskova");
+    //               });
+    //             }}
+    //           >
+    //             <DefaultText style={styles.radnikListText}>
+    //               {radnik.ime}
+    //             </DefaultText>
 
-                {/* Dugme za kraj radnog vremena */}
-                <Pressable
-                  style={styles.btnView}
-                  onPress={() => {
-                    setModalVisible(true);
-                    setTrenutnaOsoba({
-                      ime: radnik.ime,
-                      id: radnik.id,
-                    }); /*{krajRadnogVremena(radnik.id)}*/
-                  }}
-                >
-                  <DefaultText style={styles.btnText}>X</DefaultText>
-                </Pressable>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-      <Pressable
-        id="dugmeZaUnos"
-        style={styles.dodajBtn}
-        onPress={() => {
-          router.push("/unosRadnika");
-        }}
-      >
-        <DefaultText style={styles.dodajBtnText}>
-          Dodaj novog radnika
-        </DefaultText>
-      </Pressable>
-      {/* <Pressable
-        id="dugmeZaUnosSirovina"
-        style={{
-          width: 50,
-          height: 50,
-          borderRadius: 15,
-          backgroundColor: Colors.lightRed,
-          alignSelf: "flex-end",
-        }}
-        onPress={() => {
-          dodajSirovineUBazu();
-        }}
-      >
-        <DefaultText
-          style={{
-            fontSize: 20,
-            textAlign: "center",
-            lineHeight: 50,
-            padding: 2,
-            color: Colors.white,
-          }}
-        >
-          baza
-        </DefaultText>
-      </Pressable> */}
-      {/* TODO: Dugme za dodavanje taskova u bazu */}
-      <Modal
-        id="proveraPrekidaRadnogVremena"
-        visible={modalVisible}
-        animationType="fade"
-        transparent={true}
-        backdropColor={"black"}
-        onRequestClose={() => setModalVisible(!modalVisible)}
-      >
-        <TouchableOpacity
-          id="izvanModala"
-          style={{ flex: 1 }}
-          activeOpacity={1}
-          onPressOut={() => setModalVisible(false)}
-        >
-          <View style={{ flex: 1 }}>
-            <TouchableWithoutFeedback id="unutarModala" onPress={() => {}}>
-              <View id="modalContainer" style={styles.modal}>
-                <View id="modalText" style={styles.modalTextView}>
-                  <DefaultText style={styles.modalText}>
-                    Jeste li sigurni da želite da prekinete radno vreme za:
-                  </DefaultText>
-                  <DefaultText style={styles.modalTextTitle}>
-                    {trenutnaOsoba.ime}?
-                  </DefaultText>
-                </View>
-                <View id="modalButtons" style={styles.modalBtnView}>
-                  <Pressable
-                    onPress={() => {
-                      setModalVisible(false);
-                      krajRadnogVremena(trenutnaOsoba.id);
-                    }}
-                    style={[
-                      styles.modalBtn,
-                      {
-                        backgroundColor: Colors.lightRed,
-                        borderColor: Colors.darkRed,
-                      },
-                    ]}
-                  >
-                    <DefaultText style={styles.modalBtnText}> Da</DefaultText>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => {
-                      setModalVisible(false);
-                    }}
-                    style={[
-                      styles.modalBtn,
-                      {
-                        backgroundColor: Colors.lightGreen,
-                        borderColor: Colors.darkBlue,
-                      },
-                    ]}
-                  >
-                    <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
-                  </Pressable>
-                </View>
-              </View>
-            </TouchableWithoutFeedback>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </View>
+    //             {/* Dugme za kraj radnog vremena */}
+    //             <Pressable
+    //               style={styles.btnView}
+    //               onPress={() => {
+    //                 setModalVisible(true);
+    //                 setTrenutnaOsoba({
+    //                   ime: radnik.ime,
+    //                   id: radnik.id,
+    //                 }); /*{krajRadnogVremena(radnik.id)}*/
+    //               }}
+    //             >
+    //               <DefaultText style={styles.btnText}>X</DefaultText>
+    //             </Pressable>
+    //           </Pressable>
+    //         );
+    //       })}
+    //     </ScrollView>
+    //   </View>
+    //   <Pressable
+    //     id="dugmeZaUnos"
+    //     style={styles.dodajBtn}
+    //     onPress={() => {
+    //       router.push("/unosRadnika");
+    //     }}
+    //   >
+    //     <DefaultText style={styles.dodajBtnText}>
+    //       Dodaj novog radnika
+    //     </DefaultText>
+    //   </Pressable>
+    //   {/* <Pressable
+    //     id="dugmeZaUnosSirovina"
+    //     style={{
+    //       width: 50,
+    //       height: 50,
+    //       borderRadius: 15,
+    //       backgroundColor: Colors.lightRed,
+    //       alignSelf: "flex-end",
+    //     }}
+    //     onPress={() => {
+    //       dodajSirovineUBazu();
+    //     }}
+    //   >
+    //     <DefaultText
+    //       style={{
+    //         fontSize: 20,
+    //         textAlign: "center",
+    //         lineHeight: 50,
+    //         padding: 2,
+    //         color: Colors.white,
+    //       }}
+    //     >
+    //       baza
+    //     </DefaultText>
+    //   </Pressable> */}
+    //   {/* TODO: Dugme za dodavanje taskova u bazu */}
+    //   <Modal
+    //     id="proveraPrekidaRadnogVremena"
+    //     visible={modalVisible}
+    //     animationType="fade"
+    //     transparent={true}
+    //     backdropColor={"black"}
+    //     onRequestClose={() => setModalVisible(!modalVisible)}
+    //   >
+    //     <TouchableOpacity
+    //       id="izvanModala"
+    //       style={{ flex: 1 }}
+    //       activeOpacity={1}
+    //       onPressOut={() => setModalVisible(false)}
+    //     >
+    //       <View style={{ flex: 1 }}>
+    //         <TouchableWithoutFeedback id="unutarModala" onPress={() => {}}>
+    //           <View id="modalContainer" style={styles.modal}>
+    //             <View id="modalText" style={styles.modalTextView}>
+    //               <DefaultText style={styles.modalText}>
+    //                 Jeste li sigurni da želite da prekinete radno vreme za:
+    //               </DefaultText>
+    //               <DefaultText style={styles.modalTextTitle}>
+    //                 {trenutnaOsoba.ime}?
+    //               </DefaultText>
+    //             </View>
+    //             <View id="modalButtons" style={styles.modalBtnView}>
+    //               <Pressable
+    //                 onPress={() => {
+    //                   setModalVisible(false);
+    //                   krajRadnogVremena(trenutnaOsoba.id);
+    //                 }}
+    //                 style={[
+    //                   styles.modalBtn,
+    //                   {
+    //                     backgroundColor: Colors.lightRed,
+    //                     borderColor: Colors.darkRed,
+    //                   },
+    //                 ]}
+    //               >
+    //                 <DefaultText style={styles.modalBtnText}> Da</DefaultText>
+    //               </Pressable>
+    //               <Pressable
+    //                 onPress={() => {
+    //                   setModalVisible(false);
+    //                 }}
+    //                 style={[
+    //                   styles.modalBtn,
+    //                   {
+    //                     backgroundColor: Colors.lightGreen,
+    //                     borderColor: Colors.darkBlue,
+    //                   },
+    //                 ]}
+    //               >
+    //                 <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
+    //               </Pressable>
+    //             </View>
+    //           </View>
+    //         </TouchableWithoutFeedback>
+    //       </View>
+    //     </TouchableOpacity>
+    //   </Modal>
+    // </View>
+    <OdabirMesta></OdabirMesta>
   );
 };
 

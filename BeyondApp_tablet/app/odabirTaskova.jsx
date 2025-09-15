@@ -51,170 +51,177 @@ const OdabirTaskova = () => {
 
   useEffect(() => {
     navigation.setOptions({ headerTitle: `${state.trenutniRadnik.ime}` });
+    console.log(state);
   }, [navigation]);
 
   return (
-    <View style={styles.container}>
-      <View id="dugmici" style={styles.btnView}>
-        {!pendingTasks && (
-          <Pressable
-            onPress={() => {
-              setDugmici([true, false, false, false, false]);
-            }}
-            style={[styles.btn, dugmici[0] && styles.btnSelected]}
-          >
-            <DefaultText style={styles.btnText}>Proizvodnja</DefaultText>
-          </Pressable>
-        )}
-        {!pendingTasks && (
-          <Pressable
-            onPress={() => {
-              setDugmici([false, true, false, false, false]);
-            }}
-            style={[styles.btn, dugmici[1] && styles.btnSelected]}
-          >
-            <DefaultText style={styles.btnText}>Prerada</DefaultText>
-          </Pressable>
-        )}
-        {!pendingTasks && (
-          <Pressable
-            onPress={() => {
-              setDugmici([false, false, true, false, false]);
-            }}
-            style={[styles.btn, dugmici[2] && styles.btnSelected]}
-          >
-            <DefaultText style={styles.btnText}>Pakovanje</DefaultText>
-          </Pressable>
-        )}
-        {!pendingTasks && (
-          <Pressable
-            onPress={() => {
-              setDugmici([false, false, false, true, false]);
-            }}
-            style={[styles.btn, dugmici[3] && styles.btnSelected]}
-          >
-            <DefaultText style={styles.btnText}>Ostalo</DefaultText>
-          </Pressable>
-        )}
-      </View>
+    <View>
+      {state.trenutnaLokacija == "Nis" && (
+        <View style={styles.container}>
+          <View id="dugmici" style={styles.btnView}>
+            {!pendingTasks && (
+              <Pressable
+                onPress={() => {
+                  setDugmici([true, false, false, false, false]);
+                }}
+                style={[styles.btn, dugmici[0] && styles.btnSelected]}
+              >
+                <DefaultText style={styles.btnText}>Proizvodnja</DefaultText>
+              </Pressable>
+            )}
+            {!pendingTasks && (
+              <Pressable
+                onPress={() => {
+                  setDugmici([false, true, false, false, false]);
+                }}
+                style={[styles.btn, dugmici[1] && styles.btnSelected]}
+              >
+                <DefaultText style={styles.btnText}>Prerada</DefaultText>
+              </Pressable>
+            )}
+            {!pendingTasks && (
+              <Pressable
+                onPress={() => {
+                  setDugmici([false, false, true, false, false]);
+                }}
+                style={[styles.btn, dugmici[2] && styles.btnSelected]}
+              >
+                <DefaultText style={styles.btnText}>Pakovanje</DefaultText>
+              </Pressable>
+            )}
+            {!pendingTasks && (
+              <Pressable
+                onPress={() => {
+                  setDugmici([false, false, false, true, false]);
+                }}
+                style={[styles.btn, dugmici[3] && styles.btnSelected]}
+              >
+                <DefaultText style={styles.btnText}>Ostalo</DefaultText>
+              </Pressable>
+            )}
+          </View>
 
-      <ScrollView
-        id="selekcija"
-        style={[styles.taskView, pendingTasks && { width: "90%" }]}
-        contentContainerStyle={[
-          styles.taskViewList,
-          pendingTasks && { flexDirection: "column" },
-        ]}
-      >
-        {(dugmici[0] &&
-          tasks.proizvodnja
-            .sort((a, b) => {
-              return a.ime.localeCompare(b.ime);
-            })
-            .map((item) => {
-              return (
-                <Task
-                  ime={item.ime}
-                  source={item.source}
-                  procesi={item.procesi}
-                  item={item}
-                  osoba={state.trenutniRadnik}
-                  key={item.id}
-                  callback={noviTask}
-                ></Task>
-              );
-            })) ||
-          (dugmici[1] &&
-            tasks.prerada
-              .sort((a, b) => {
-                return a.ime.localeCompare(b.ime);
-              })
-              .map((item) => {
-                return (
-                  <Task
-                    ime={item.ime}
-                    source={item.source}
-                    procesi={item.procesi}
-                    item={item}
-                    osoba={state.trenutniRadnik}
-                    key={item.id}
-                    callback={noviTask}
-                  ></Task>
-                );
-              })) ||
-          (dugmici[2] &&
-            tasks.pakovanje
-              .sort((a, b) => {
-                return a.ime.localeCompare(b.ime);
-              })
-              .map((item) => {
-                return (
-                  <Task
-                    ime={item.ime}
-                    source={item.source}
-                    procesi={item.procesi}
-                    item={item}
-                    osoba={state.trenutniRadnik}
-                    key={item.id}
-                    callback={noviTask}
-                  ></Task>
-                );
-              })) ||
-          (dugmici[3] &&
-            tasks.ostalo
-              .sort((a, b) => {
-                return a.ime.localeCompare(b.ime);
-              })
-              .map((item) => {
-                return (
-                  <Task
-                    ime={item.ime}
-                    source={item.source}
-                    item={item}
-                    osoba={state.trenutniRadnik}
-                    key={item.id}
-                    callback={noviTask}
-                  ></Task>
-                );
-              })) ||
-          (pendingTasks &&
-            state.trenutniTaskovi.map((item) => {
-              if (item.radnikId == state.trenutniRadnik.id) {
-                switch (Math.floor(item.taskId / 1000)) {
-                  case 1: {
-                    tasks.proizvodnja.map((task) => {
-                      if (task.id === item.taskId / 10)
+          <ScrollView
+            id="selekcija"
+            style={[styles.taskView, pendingTasks && { width: "90%" }]}
+            contentContainerStyle={[
+              styles.taskViewList,
+              pendingTasks && { flexDirection: "column" },
+            ]}
+          >
+            {(dugmici[0] &&
+              tasks.proizvodnja
+                .sort((a, b) => {
+                  return a.ime.localeCompare(b.ime);
+                })
+                .map((item) => {
+                  return (
+                    <Task
+                      ime={item.ime}
+                      source={item.source}
+                      procesi={item.procesi}
+                      item={item}
+                      osoba={state.trenutniRadnik}
+                      key={item.id}
+                      callback={noviTask}
+                    ></Task>
+                  );
+                })) ||
+              (dugmici[1] &&
+                tasks.prerada
+                  .sort((a, b) => {
+                    return a.ime.localeCompare(b.ime);
+                  })
+                  .map((item) => {
+                    return (
+                      <Task
+                        ime={item.ime}
+                        source={item.source}
+                        procesi={item.procesi}
+                        item={item}
+                        osoba={state.trenutniRadnik}
+                        key={item.id}
+                        callback={noviTask}
+                      ></Task>
+                    );
+                  })) ||
+              (dugmici[2] &&
+                tasks.pakovanje
+                  .sort((a, b) => {
+                    return a.ime.localeCompare(b.ime);
+                  })
+                  .map((item) => {
+                    return (
+                      <Task
+                        ime={item.ime}
+                        source={item.source}
+                        procesi={item.procesi}
+                        item={item}
+                        osoba={state.trenutniRadnik}
+                        key={item.id}
+                        callback={noviTask}
+                      ></Task>
+                    );
+                  })) ||
+              (dugmici[3] &&
+                tasks.ostalo
+                  .sort((a, b) => {
+                    return a.ime.localeCompare(b.ime);
+                  })
+                  .map((item) => {
+                    return (
+                      <Task
+                        ime={item.ime}
+                        source={item.source}
+                        item={item}
+                        osoba={state.trenutniRadnik}
+                        key={item.id}
+                        callback={noviTask}
+                      ></Task>
+                    );
+                  })) ||
+              (pendingTasks &&
+                state.trenutniTaskovi.map((item) => {
+                  if (item.radnikId == state.trenutniRadnik.id) {
+                    switch (Math.floor(item.taskId / 1000)) {
+                      case 1: {
+                        tasks.proizvodnja.map((task) => {
+                          if (task.id === item.taskId / 10)
+                            return (
+                              <ZapocetTask
+                                trenutniTask={item}
+                                key={item.taskId}
+                                callback={gotovTask}
+                              ></ZapocetTask>
+                            ); //TODO: ASAI
+                        });
+                      }
+                      case 2: {
                         return (
                           <ZapocetTask
                             trenutniTask={item}
                             key={item.taskId}
                             callback={gotovTask}
                           ></ZapocetTask>
-                        ); //TODO: ASAI
-                    });
+                        );
+                      }
+                      case 3: {
+                        return (
+                          <ZapocetTask
+                            trenutniTask={item}
+                            key={item.taskId}
+                            callback={gotovTask}
+                          ></ZapocetTask>
+                        );
+                      }
+                    }
                   }
-                  case 2: {
-                    return (
-                      <ZapocetTask
-                        trenutniTask={item}
-                        key={item.taskId}
-                        callback={gotovTask}
-                      ></ZapocetTask>
-                    );
-                  }
-                  case 3: {
-                    return (
-                      <ZapocetTask
-                        trenutniTask={item}
-                        key={item.taskId}
-                        callback={gotovTask}
-                      ></ZapocetTask>
-                    );
-                  }
-                }
-              }
-            }))}
-      </ScrollView>
+                }))}
+          </ScrollView>
+        </View>
+      )}
+      ||
+      {}
     </View>
   );
 };

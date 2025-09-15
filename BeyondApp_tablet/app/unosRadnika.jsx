@@ -6,6 +6,7 @@ import {
   Modal,
   TouchableOpacity,
   TouchableWithoutFeedback,
+  TextInput,
 } from "react-native";
 import { Colors } from "../constants/colors";
 // import { fetchRadnici } from "../db/backend";
@@ -13,11 +14,12 @@ import radnici from "../db/radnici";
 import { router } from "expo-router";
 import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DefaultText } from "../components/text";
 
 const UnosRadnika = () => {
   const { state, dispatch } = useStateContext();
+
   async function unesi(id) {
     let osoba = radnici.find((doc) => doc.id == id);
     let bool = false;
@@ -34,16 +36,39 @@ const UnosRadnika = () => {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [trenutnaOsoba, setTrenutnaOsoba] = useState({});
+  const [password, setPassword] = useState();
+  const [wrongPass, setWrongPass] = useState(false);
+  const [numColumns, setNumColumns] = useState(3);
 
-  const filteredRadnici = radnici.filter((r) => r.flagI);
+  const [pocetniIdRadnika, setPocetniIdRadnika] = useState("");
+
+  useEffect(() => {
+    if (state.trenutnaLokacija == "Nis") setPocetniIdRadnika("1");
+    else if (state.trenutnaLokacija == "Beograd") setPocetniIdRadnika("2");
+    else setPocetniIdRadnika("3");
+  }, [, state.trenutnaLokacija]);
+
+  const filteredRadnici = radnici
+    .filter((item) => {
+      if (pocetniIdRadnika == "3") return item.komercijalista == true;
+      return item.id.startsWith(pocetniIdRadnika) && item.flagI == true;
+    })
+    .filter((item) => {
+      let b = state.radnici.find((radnik) => radnik.id == item.id);
+      if (!b) return true;
+    });
+  useEffect(() => {
+    setNumColumns(filteredRadnici.length % 3 === 0 ? 3 : 2);
+  }, [, filteredRadnici, modalVisible]);
 
   return (
     <View id="sveobuhvatniContainer" style={{ flex: 1 }}>
       <FlatList
         id="sviRadnici"
+        key={numColumns}
         data={filteredRadnici}
         keyExtractor={(item) => item.id.toString()}
-        numColumns={3} // number of items per row
+        numColumns={numColumns} // number of items per row
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
           <Pressable
@@ -52,7 +77,11 @@ const UnosRadnika = () => {
             onPress={() => {
               // router.push("/odabir", { id: `${item.id}` });
               // unesi(item.id).then(router.push("/"));
-              setTrenutnaOsoba({ ime: item.ime, id: item.id });
+              setTrenutnaOsoba({
+                ime: item.ime,
+                id: item.id,
+                password: item.password,
+              });
               setModalVisible(!modalVisible);
             }}
           >
@@ -75,51 +104,104 @@ const UnosRadnika = () => {
           id="praznoIzvan"
           style={{ flex: 1 }}
           activeOpacity={1}
-          onPressOut={() => setModalVisible(false)}
+          onPressOut={() => {
+            setModalVisible(false);
+            setWrongPass(false);
+            setPassword("");
+          }}
         >
           <View style={{ flex: 1 }}>
             <TouchableWithoutFeedback id="unutarModala" onPress={() => {}}>
-              <View id="modalContainer" style={styles.modal}>
-                <View id="modalText" style={styles.modalTextView}>
-                  <DefaultText style={styles.modalText}>
-                    Jeste li sigurni da želite da započnete radno vreme za:
-                  </DefaultText>
-                  <DefaultText style={styles.modalTextTitle}>
-                    {trenutnaOsoba.ime}?
-                  </DefaultText>
+              {(pocetniIdRadnika == "3" && (
+                <View id="modalContainer" style={styles.modal}>
+                  <View id="modalText" style={styles.modalTextView}>
+                    <DefaultText style={styles.modalTextTitle}>
+                      {trenutnaOsoba.ime}
+                    </DefaultText>
+                    <TextInput
+                      style={styles.input}
+                      value={password}
+                      onChangeText={(text) => {
+                        setPassword(text);
+                      }}
+                      keyboardType="default"
+                      textContentType="password"
+                      secureTextEntry={true}
+                    ></TextInput>
+                    {wrongPass && (
+                      <DefaultText style={styles.wrongPasswordTxt}>
+                        Pogresna lozinka!
+                      </DefaultText>
+                    )}
+                  </View>
+                  <View id="modalDugmici" style={styles.modalBtnView}>
+                    <Pressable
+                      onPress={() => {
+                        if (password == trenutnaOsoba.password) {
+                          setWrongPass(false);
+                          setModalVisible(false);
+                          unesi(trenutnaOsoba.id).then(router.back());
+                        } else {
+                          setWrongPass(true);
+                        }
+                      }}
+                      style={[
+                        styles.modalBtn,
+                        {
+                          backgroundColor: Colors.lightGreen,
+                          borderColor: Colors.darkGreen,
+                        },
+                      ]}
+                    >
+                      <DefaultText style={styles.modalBtnText}>
+                        Uloguj se
+                      </DefaultText>
+                    </Pressable>
+                  </View>
                 </View>
-                <View id="modalDugmici" style={styles.modalBtnView}>
-                  <Pressable
-                    onPress={() => {
-                      setModalVisible(false);
-                      unesi(trenutnaOsoba.id).then(router.back());
-                    }}
-                    style={[
-                      styles.modalBtn,
-                      {
-                        backgroundColor: Colors.lightRed,
-                        borderColor: Colors.darkRed,
-                      },
-                    ]}
-                  >
-                    <DefaultText style={styles.modalBtnText}>Da</DefaultText>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => {
-                      setModalVisible(false);
-                    }}
-                    style={[
-                      styles.modalBtn,
-                      {
-                        backgroundColor: Colors.lightGreen,
-                        borderColor: Colors.darkBlue,
-                      },
-                    ]}
-                  >
-                    <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
-                  </Pressable>
+              )) || (
+                <View id="modalContainer" style={styles.modal}>
+                  <View id="modalText" style={styles.modalTextView}>
+                    <DefaultText style={styles.modalText}>
+                      Jeste li sigurni da želite da započnete radno vreme za:
+                    </DefaultText>
+                    <DefaultText style={styles.modalTextTitle}>
+                      {trenutnaOsoba.ime}?
+                    </DefaultText>
+                  </View>
+                  <View id="modalDugmici" style={styles.modalBtnView}>
+                    <Pressable
+                      onPress={() => {
+                        setModalVisible(false);
+                        unesi(trenutnaOsoba.id).then(router.back());
+                      }}
+                      style={[
+                        styles.modalBtn,
+                        {
+                          backgroundColor: Colors.lightRed,
+                          borderColor: Colors.darkRed,
+                        },
+                      ]}
+                    >
+                      <DefaultText style={styles.modalBtnText}>Da</DefaultText>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setModalVisible(false);
+                      }}
+                      style={[
+                        styles.modalBtn,
+                        {
+                          backgroundColor: Colors.lightGreen,
+                          borderColor: Colors.darkBlue,
+                        },
+                      ]}
+                    >
+                      <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
+                    </Pressable>
+                  </View>
                 </View>
-              </View>
+              )}
             </TouchableWithoutFeedback>
           </View>
         </TouchableOpacity>
@@ -137,14 +219,15 @@ const styles = StyleSheet.create({
   },
   radnik: {
     margin: 15,
+    paddingHorizontal: 40,
 
     flex: 1,
     aspectRatio: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    flexWrap: "wrap",
+    flexWrap: "no-wrap",
     alignContent: "center",
-
+    maxWidth: "50%",
     borderRadius: 30,
     borderWidth: 1,
     borderColor: Colors.darkBlue,
@@ -159,7 +242,8 @@ const styles = StyleSheet.create({
   modal: {
     flex: 1,
     alignSelf: "center",
-    paddingVertical: 60,
+    paddingTop: 60,
+    paddingBottom: 30,
     paddingHorizontal: 25,
     aspectRatio: 1.5,
     backgroundColor: Colors.lightBlue,
@@ -202,5 +286,27 @@ const styles = StyleSheet.create({
   modalBtnText: {
     fontSize: 20,
     fontWeight: "500",
+  },
+  input: {
+    padding: 10,
+    marginTop: 25,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.darkBlue,
+    borderRadius: 20,
+    width: 300,
+    height: 50,
+    justifyContent: "center",
+    alignItems: "center",
+    alignContent: "center",
+    textAlignVertical: "center",
+    textAlign: "center",
+    fontSize: 23,
+  },
+  wrongPasswordTxt: {
+    color: Colors.lightRed,
+    fontSize: 23,
+    fontWeight: 600,
+    margin: 10,
   },
 });
