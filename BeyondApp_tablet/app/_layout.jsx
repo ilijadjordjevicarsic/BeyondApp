@@ -1,8 +1,8 @@
-import { StyleSheet } from "react-native";
 import { Stack } from "expo-router";
 import StateManager from "../db/state";
 import { useFonts } from "expo-font";
 import { fonts } from "../constants/fonts";
+import { Colors } from "../constants/colors";
 const RootLayout = () => {
   const [fontsLoaded] = useFonts({
     "Quicksand-Light": require("../assets/fonts/Quicksand-Light.ttf"),
@@ -32,6 +32,32 @@ const RootLayout = () => {
           }}
         ></Stack.Screen>
         <Stack.Screen
+          name="komercijalistaPage"
+          options={{
+            headerShown: false,
+          }}
+        ></Stack.Screen>
+        <Stack.Screen
+          name="komTransport"
+          options={{
+            headerTitle: "Transport",
+            headerTitleAlign: "center",
+            headerStyle: {
+              backgroundColor: Colors.darkBlue,
+            },
+            headerTitleStyle: { color: Colors.white },
+            headerBackVisible: false,
+            headerBackButtonMenuEnabled: true,
+          }}
+        ></Stack.Screen>
+        <Stack.Screen
+          name="komKomAktivnosti"
+          options={{
+            headerTitle: "Komercijalne aktivnosti",
+            headerTitleAlign: "center",
+          }}
+        ></Stack.Screen>
+        <Stack.Screen
           name="radniciPage"
           options={{
             headerTitle: "Trenutni Radnici",
@@ -57,5 +83,3 @@ const RootLayout = () => {
 };
 
 export default RootLayout;
-
-const styles = StyleSheet.create({});

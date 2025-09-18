@@ -9,4 +9,5 @@ export const Colors = StyleSheet.create({
   darkGreen: "#659b5e",
   darkRed: "#66101F",
   lightRed: "#984447",
+  blackGreen: "#1e441e",
 });

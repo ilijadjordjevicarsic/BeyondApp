@@ -141,18 +141,25 @@ const UnosRadnika = () => {
                   <View id="modalDugmici" style={styles.modalBtnView}>
                     <Pressable
                       onPress={() => {
-                        if (password == trenutnaOsoba.password) {
+                        // TODO: ODKOMENTARISTATI OVO ZA VERIFIKACIJU SIFRE
+                        // if (password == trenutnaOsoba.password)
+                        {
+                          unesi(trenutnaOsoba.id).then(() =>
+                            router.push("/komercijalistaPage")
+                          );
                           getUserLocation().then(
                             (response) => {
                               console.warn("Odavde se loguje: ", response);
-                              unesi(trenutnaOsoba.id).then(() => router.back());
                             } //TODO: ovdo sporo radi, popraviti
                           );
                           setWrongPass(false);
                           setModalVisible(false);
-                        } else {
-                          setWrongPass(true);
                         }
+                        // TODO: I OVO
+                        // else
+                        // {
+                        //   setWrongPass(true);
+                        // }
                       }}
                       style={[
                         styles.modalBtn,
@@ -223,6 +230,7 @@ export default UnosRadnika;
 
 const styles = StyleSheet.create({
   list: {
+    flex: 1,
     padding: 20,
     backgroundColor: "white",
   },

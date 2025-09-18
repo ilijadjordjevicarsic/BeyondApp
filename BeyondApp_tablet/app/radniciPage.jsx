@@ -67,7 +67,10 @@ const RadniciPage = () => {
                   style={styles.radnikListItem}
                   onPress={() => {
                     noviTask(radnik).then(() => {
-                      router.push("/odabirTaskova");
+                      console.log(state.trenutnaLokacija);
+                      if (state.trenutnaLokacija == "Teren")
+                        router.push("/komercijalistaPage");
+                      else router.push("/odabirTaskova");
                     });
                   }}
                 >
@@ -246,16 +249,17 @@ const styles = StyleSheet.create({
   dodajBtn: {
     flex: 1,
     padding: 20,
+    paddingHorizontal: 50,
     borderRadius: 20,
     // margin: 20,
     // marginBottom: 50,
     backgroundColor: Colors.lightGreen,
     alignItems: "center",
     justifyContent: "center",
-    width: "33%",
+    // width: "33%",
     alignSelf: "center",
     // marginBottom: 5,
-    // minHeight: "5%",
+    maxHeight: 80,
   },
   dodajBtnText: {
     fontSize: 20,

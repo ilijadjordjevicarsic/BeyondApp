@@ -10,6 +10,8 @@ export const ACTIONS = {
   RV_END: "rv_end",
   TASK_START: "task_start",
   TASK_END: "task_end",
+  TRANSPORT_START: "transport_start",
+  TRANSPORT_END: "transport_end",
   ENTER_TASK: "enter_task",
   CHANGE_LOCATION: "change_location",
 };
@@ -119,6 +121,22 @@ export const reducer = (state, action) => {
       let tempState = { ...state, trenutnaLokacija: action.location };
       return tempState;
     }
+    case ACTIONS.TRANSPORT_START: {
+      let tempState = { ...state, transport: action.data };
+      console.log("TempState Transport Start: ");
+      console.log(tempState);
+      return tempState;
+    }
+    case ACTIONS.TRANSPORT_END: {
+      console.log("action Transport End: ");
+      console.log(action);
+      console.log("Transport Transport End: ");
+      console.log(state.transport);
+      let tempData = { ...state.transport, ...action.data };
+      console.log("TempData Transport End: ");
+      console.log(tempData);
+      return tempData;
+    }
     default:
       throw new Error("Unhandled action type: " + action.type);
   }
@@ -128,6 +146,8 @@ const initState = {
   trenutniTaskovi: [],
   trenutnaLokacija: null,
   lastActionResult: null,
+  transport: null,
+  komAktivnosti: false,
 };
 
 const StateManager = (props) => {

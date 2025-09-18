@@ -102,8 +102,8 @@ const styles = StyleSheet.create({
   btn: {
     backgroundColor: Colors.white,
     padding: 20,
-    paddingHorizontal: 30,
-    width: "25%",
+    paddingHorizontal: 50,
+    // width: "25%",
     justifyContent: "center",
     alignItems: "center",
     borderRadius: 20,
