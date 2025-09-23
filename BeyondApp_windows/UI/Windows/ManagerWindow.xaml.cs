@@ -8,9 +8,9 @@ using System.Windows;
 
 namespace BeyondApp_windows
 {
-    public partial class MainWindow : Window
+    public partial class ManagerWindow : Window
 {
-    public MainWindow()
+    public ManagerWindow()
     {
         InitializeComponent();
     }

@@ -1,5 +1,6 @@
 ﻿using BeyondApp_windows.Contracts;
 using BeyondApp_windows.Services;
+using BeyondApp_windows.UI.Windows;
 using BeyondApp_windows.UI;
 using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
@@ -43,9 +44,16 @@ namespace BeyondApp_windows
 
             services.AddTransient<ViewModel>();
 
-            services.AddTransient<MainWindow>(provider =>
+            services.AddTransient<ManagerWindow>(provider =>
             {
                 var vm = provider.GetRequiredService<ViewModel>();
+                var window = new ManagerWindow();
+                window.DataContext = vm;
+                return window;
+            });
+            services.AddTransient<MainWindow>(provider =>
+            {
+                var vm = provider.GetRequiredService<ViewModel>(); 
                 var window = new MainWindow();
                 window.DataContext = vm;
                 return window;
