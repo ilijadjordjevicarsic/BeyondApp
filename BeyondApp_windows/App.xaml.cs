@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
 using System.Data;
 using System.Windows;
+using BeyondApp_windows.Models;
+using BeyondApp_windows.ViewModels;
 
 namespace BeyondApp_windows
 {
@@ -25,8 +27,19 @@ namespace BeyondApp_windows
 
             ServiceProvider = serviceCollection.BuildServiceProvider();
 
-            var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
-            mainWindow.Show();
+            var session = ServiceProvider.GetRequiredService<IUserSessionService>();
+
+            if (session.Role == WorkerType.Manager)
+            {
+                ServiceProvider.GetRequiredService<ManagerWindow>().Show();
+            }
+            else if (session.Role == WorkerType.Bookkeeper)
+            {
+                if (string.IsNullOrEmpty(session.UserId))
+                    ServiceProvider.GetRequiredService<BookkeeperSelectionWindow>().Show(); 
+                else
+                    ServiceProvider.GetRequiredService<BookkeperWindow>().Show();
+            }
         }
 
         private void ConfigureServices(IServiceCollection services)
@@ -41,20 +54,30 @@ namespace BeyondApp_windows
             services.AddSingleton<IDoneTaskService,DoneTaskService>();
             services.AddSingleton<IOpenFileService, OpenFileService>();
             services.AddSingleton<IProcessService,ProcessService>();
+            services.AddSingleton<IUserSessionService, UserSessionService>();
 
-            services.AddTransient<ViewModel>();
+            services.AddTransient<ManagerViewModel>();
+            services.AddTransient<BookkeeperViewModel>();
+            services.AddTransient<BookkeeperSelectionViewModel>();
 
             services.AddTransient<ManagerWindow>(provider =>
             {
-                var vm = provider.GetRequiredService<ViewModel>();
+                var vm = provider.GetRequiredService<ManagerViewModel>();
                 var window = new ManagerWindow();
                 window.DataContext = vm;
                 return window;
             });
-            services.AddTransient<MainWindow>(provider =>
+            services.AddTransient<BookkeeperSelectionWindow>(provider =>
             {
-                var vm = provider.GetRequiredService<ViewModel>(); 
-                var window = new MainWindow();
+                var vm = provider.GetRequiredService<BookkeeperSelectionViewModel>(); 
+                var window = new BookkeeperSelectionWindow();
+                window.DataContext = vm;
+                return window;
+            });
+            services.AddTransient<BookkeperWindow>(provider=>
+            {
+                var vm = provider.GetRequiredService<BookkeeperViewModel>();
+                var window = new BookkeperWindow();
                 window.DataContext = vm;
                 return window;
             });

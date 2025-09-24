@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -16,20 +15,13 @@ using System.Windows.Shapes;
 namespace BeyondApp_windows.UI.Windows
 {
     /// <summary>
-    /// Interaction logic for Main.xaml
+    /// Interaction logic for LoggedInBookkeperMainWindow.xaml
     /// </summary>
-    public partial class MainWindow : Window
+    public partial class BookkeperWindow : Window
     {
-        public MainWindow()
+        public BookkeperWindow()
         {
             InitializeComponent();
-        }
-
-        private void Button_Click(object sender, RoutedEventArgs e)
-        {
-            var managerWindow = ((App)App.Current).ServiceProvider.GetRequiredService<ManagerWindow>();
-            managerWindow.Show();
-            this.Close();
         }
     }
 }

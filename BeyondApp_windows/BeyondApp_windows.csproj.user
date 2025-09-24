@@ -4,7 +4,10 @@
     <_LastSelectedProfileId>C:\Users\Admin\Documents\BeyondApp\BeyondApp_windows\Properties\PublishProfiles\FolderProfile.pubxml</_LastSelectedProfileId>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Update="UI\Windows\MainWindow.xaml.cs">
+    <Compile Update="UI\Windows\BookkeperWindow.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="UI\Windows\BookkeeperSelectionWindow.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
   </ItemGroup>

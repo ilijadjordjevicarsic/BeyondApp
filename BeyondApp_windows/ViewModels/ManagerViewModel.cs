@@ -14,7 +14,7 @@ using System.Windows.Input;
 
 namespace BeyondApp_windows
 {
-    internal class ViewModel : INotifyPropertyChanged
+    internal class ManagerViewModel : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -54,7 +54,7 @@ namespace BeyondApp_windows
         public ICommand GenerateWorkHoursTableCommand { get; }
         public ICommand GenerateDailyProcessesTableCommand { get; }
 
-        public ViewModel(IShiftsService shiftsService,IReportService reportService,
+        public ManagerViewModel(IShiftsService shiftsService,IReportService reportService,
             IWorkerService workerService,
             IFileDialogService fileDialogService, IMessageService messageService, IDoneTaskService doneTaskService, IProductsService productsService, IOpenFileService openFileService)
         {
