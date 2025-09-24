@@ -2,7 +2,11 @@ import { createContext, useContext } from "react";
 import { useReducer } from "react";
 import radnici from "./radnici";
 import { Timestamp } from "firebase/firestore";
-import { dodajRadnoVreme, dodajZavrsenTask } from "./backend";
+import {
+  dodajNoviTransport,
+  dodajRadnoVreme,
+  dodajZavrsenTask,
+} from "./backend";
 import { Alert } from "react-native";
 
 export const ACTIONS = {
@@ -40,6 +44,7 @@ export const reducer = (state, action) => {
           },
         ],
       };
+      if (action.komercijalista) temp = { ...temp, trenutniRadnik: osoba };
       temp.radnici.sort((a, b) => a.ime.localeCompare(b.ime));
       return temp;
     }
@@ -123,18 +128,15 @@ export const reducer = (state, action) => {
     }
     case ACTIONS.TRANSPORT_START: {
       let tempState = { ...state, transport: action.data };
-      console.log("TempState Transport Start: ");
-      console.log(tempState);
       return tempState;
     }
     case ACTIONS.TRANSPORT_END: {
-      console.log("action Transport End: ");
-      console.log(action);
-      console.log("Transport Transport End: ");
-      console.log(state.transport);
-      let tempData = { ...state.transport, ...action.data };
-      console.log("TempData Transport End: ");
-      console.log(tempData);
+      let tempData = {
+        ...state,
+        transport: { ...state.transport, ...action.data },
+      };
+      dodajNoviTransport(tempData);
+      tempData = { ...tempData, transport: undefined };
       return tempData;
     }
     default:

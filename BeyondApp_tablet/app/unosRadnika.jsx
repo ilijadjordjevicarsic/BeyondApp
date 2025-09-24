@@ -32,7 +32,11 @@ const UnosRadnika = () => {
       }
     });
     if (bool) return;
-    let action = { type: ACTIONS.RV_START, id: id };
+    let action = {
+      type: ACTIONS.RV_START,
+      id: id,
+      komercijalista: osoba.komercijalista,
+    };
     await dispatch(action);
   }
 
@@ -144,9 +148,12 @@ const UnosRadnika = () => {
                         // TODO: ODKOMENTARISTATI OVO ZA VERIFIKACIJU SIFRE
                         // if (password == trenutnaOsoba.password)
                         {
-                          unesi(trenutnaOsoba.id).then(() =>
-                            router.push("/komercijalistaPage")
-                          );
+                          unesi(trenutnaOsoba.id).then(() => {
+                            //TODO: Dodati da se ubaci lokacija kada se zapocne RV
+                            // router.push("/komercijalistaPage");
+                            router.dismissAll();
+                            router.replace("/komercijalistaPage");
+                          });
                           getUserLocation().then(
                             (response) => {
                               console.warn("Odavde se loguje: ", response);

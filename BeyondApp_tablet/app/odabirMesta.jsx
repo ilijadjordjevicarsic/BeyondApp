@@ -71,7 +71,7 @@ const OdabirMesta = (props) => {
           if (props.errorExists == true) alert(props.errorMessage);
           else {
             changeLocation("Teren");
-            router.push("/radniciPage");
+            router.push("/unosRadnika");
           }
         }}
         onPressIn={() => {
