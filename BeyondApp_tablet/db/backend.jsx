@@ -40,6 +40,35 @@ export async function fetchRadnici() {
   }
 }
 
+export async function dodajNoviTransport(data) {
+  try {
+    // console.warn("Usli smo u fju");
+    // console.warn(data);
+    let d = new Date();
+    const dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
+    const docRef = addDoc(
+      collection(db, "reports", dateString, "komercijaliste"),
+      {
+        radnik_id: data.trenutniRadnik.id,
+        radnik_ime: data.trenutniRadnik.ime,
+        faktura_naziv: data.transport.faktura,
+        faktura_vrednost: data.transport.vrednostFakture,
+        firma: data.transport.firma,
+        pocetak_km_na_kolima: data.transport.kmPocetak,
+        kraj_km_na_kolima: data.transport.kmKraj,
+        napomena: data.transport.napomena,
+        odabranaLokacija: data.transport.odabranaLokacija,
+        pocetak_adresa: data.transport.pocetnaAdresa,
+        kraj_adresa: data.transport.zavrsnaLokacija,
+      }
+    );
+    return docRef;
+  } catch (err) {
+    console.warn("dodajNoviTransport error: ", err);
+  }
+  return true;
+}
+
 export async function dodajZavrsenTask(task, kolicina) {
   try {
     let d = new Date();

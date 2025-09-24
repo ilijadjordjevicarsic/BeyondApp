@@ -1,5 +1,5 @@
 import { View, StyleSheet, Pressable } from "react-native";
-import { useStateContext } from "../db/state";
+import { ACTIONS, useStateContext } from "../db/state";
 import { DefaultText } from "../components/text";
 import { Colors } from "../constants/colors";
 import { router } from "expo-router";
@@ -7,6 +7,11 @@ import { useState, useEffect } from "react";
 
 const KomercijalistaPage = (props) => {
   const { state, dispatch } = useStateContext();
+  const izloguj = () => {
+    let action = { type: ACTIONS.RV_END, id: state.trenutniRadnik.id };
+    dispatch(action);
+    router.replace("/");
+  };
   return (
     <View id="container" style={styles.container}>
       <View id="naslovILogOut" style={styles.naslovILogOut}>
@@ -14,11 +19,11 @@ const KomercijalistaPage = (props) => {
           <DefaultText style={styles.header}>Odabir aktivnosti</DefaultText>
         </View>
 
-        <View style={styles.logOutBtn}>
+        <Pressable style={styles.logOutBtn} onPress={() => izloguj()}>
           <DefaultText style={styles.logOutBtnTxt}>
             Kraj radnog vremena
           </DefaultText>
-        </View>
+        </Pressable>
       </View>
 
       <View id="odabirTransportKomercijalne" style={styles.btnView}>
@@ -30,7 +35,12 @@ const KomercijalistaPage = (props) => {
         >
           <DefaultText style={styles.btnTxtFirstPage}>Transport</DefaultText>
         </Pressable>
-        <Pressable style={styles.btnFirstPage} onPress={() => {}}>
+        <Pressable
+          style={styles.btnFirstPage}
+          onPress={() => {
+            router.push("/komKomAktivnosti");
+          }}
+        >
           <DefaultText style={styles.btnTxtFirstPage}>
             Komercijalne Aktivnosti
           </DefaultText>

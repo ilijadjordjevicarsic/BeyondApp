@@ -39,6 +39,7 @@ const RadniciPage = () => {
 
   async function noviTask(radnik) {
     let action = { type: ACTIONS.ENTER_TASK, trenutniRadnik: radnik };
+    console.warn("Ovde smo");
     dispatch(action);
   }
 
@@ -67,7 +68,7 @@ const RadniciPage = () => {
                   style={styles.radnikListItem}
                   onPress={() => {
                     noviTask(radnik).then(() => {
-                      console.log(state.trenutnaLokacija);
+                      console.warn("Sada smo ovde");
                       if (state.trenutnaLokacija == "Teren")
                         router.push("/komercijalistaPage");
                       else router.push("/odabirTaskova");

@@ -55,6 +55,12 @@ const RootLayout = () => {
           options={{
             headerTitle: "Komercijalne aktivnosti",
             headerTitleAlign: "center",
+            headerStyle: {
+              backgroundColor: Colors.darkRed,
+            },
+            headerTitleStyle: { color: Colors.white },
+            headerBackVisible: false,
+            headerBackButtonMenuEnabled: true,
           }}
         ></Stack.Screen>
         <Stack.Screen

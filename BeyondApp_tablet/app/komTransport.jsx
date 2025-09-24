@@ -14,38 +14,51 @@ import { Colors } from "../constants/colors";
 import { Alert } from "react-native";
 import useLocation from "../hooks/useLocation";
 import { ACTIONS, useStateContext } from "../db/state";
+import { router } from "expo-router";
 
 const KomTransport = () => {
   const { state, dispatch } = useStateContext();
   const [finalnaLokacija, setfinalnaLokacija] = useState("");
   const [firma, setFirma] = useState("");
   const [faktura, setFaktura] = useState("");
-  const [vrednostFakture, setVrednostFakture] = useState("0");
+  const [vrednostFakture, setVrednostFakture] = useState("");
   const [drugaLokacija, setDrugaLokacija] = useState("");
   const [napomena, setNapomena] = useState("");
   const [km, setKm] = useState(0);
-  const [kmKraj, setKmKraj] = useState("0");
+  const [kmKraj, setKmKraj] = useState("");
   const [zapoceto, setZapoceti] = useState(false);
   const { latitude, longitude, getUserLocation } = useLocation();
 
-  const unesi = () => {
-    setZapoceti(false);
-    let action = {
-      type: ACTIONS.TRANSPORT_END,
-      data: { kmKraj: kmKraj, napomena: napomena },
-    };
+  const unesi = async () => {
+    console.warn("Unesi fja u komTransport, pocetak");
+    await getUserLocation().then((resolve) => {
+      console.warn("Unesi fja u komTransport, pre dispatch");
+      //Dispatch the action
+      let action = {
+        type: ACTIONS.TRANSPORT_END,
+        data: {
+          zavrsnaLokacija: resolve[0].formattedAddress,
+          kmKraj: kmKraj,
+          napomena: napomena,
+        },
+      };
+      dispatch(action);
+      console.warn("Unesi fja u komTransport, dispatch gotov");
+      //Reset the values
+      setDrugaLokacija("");
+      setFaktura("");
+      setFirma("");
+      setKm("");
+      setKmKraj("");
+      setNapomena("");
+      setVrednostFakture("");
+      setZapoceti("");
+      setfinalnaLokacija("");
+      setZapoceti(false);
 
-    dispatch(action);
-
-    setDrugaLokacija("");
-    setFaktura("");
-    setFirma("");
-    setKm("");
-    setKmKraj("");
-    setNapomena("");
-    setVrednostFakture("");
-    setZapoceti("");
-    setfinalnaLokacija("");
+      //Gp back
+      router.back();
+    });
   };
   const zapocni = async () => {
     setZapoceti(true);
@@ -55,11 +68,11 @@ const KomTransport = () => {
       let action = {
         type: ACTIONS.TRANSPORT_START,
         data: {
-          adresa: resolve[0].formattedAddress,
+          pocetnaAdresa: resolve[0].formattedAddress,
           faktura: faktura,
           vrednostFakture: vrednostFakture,
           firma: firma,
-          finalnaLokacija: tempLok,
+          odabranaLokacija: tempLok,
           kmPocetak: km,
         },
       };
@@ -103,7 +116,7 @@ const KomTransport = () => {
               selectedValue={finalnaLokacija}
               onValueChange={(item) => {
                 setfinalnaLokacija(item);
-                console.log(item);
+                // console.log(item);
               }}
               listComponentStyles={styles.dropdownContainerStyle}
               // isSearchable
@@ -133,7 +146,7 @@ const KomTransport = () => {
               style={styles.txtInput}
               value={vrednostFakture}
               keyboardType="numeric"
-              onChangeText={(value) => setVrednostFakture(Number(value))}
+              onChangeText={setVrednostFakture}
             ></TextInput>
             <Text style={styles.label}>
               Kilometraža na kolima pre početka puta:
