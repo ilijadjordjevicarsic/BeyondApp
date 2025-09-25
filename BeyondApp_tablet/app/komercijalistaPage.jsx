@@ -4,11 +4,21 @@ import { DefaultText } from "../components/text";
 import { Colors } from "../constants/colors";
 import { router } from "expo-router";
 import { useState, useEffect } from "react";
+import useLocation from "../hooks/useLocation";
 
 const KomercijalistaPage = (props) => {
   const { state, dispatch } = useStateContext();
-  const izloguj = () => {
-    let action = { type: ACTIONS.RV_END, id: state.trenutniRadnik.id };
+  const { latitude, longitude, getUserLocation } = useLocation();
+  const izloguj = async () => {
+    console.warn("Ovde smo na kraju");
+    let tempLoc = await getUserLocation();
+    let action = {
+      type: ACTIONS.RV_END,
+      id: state.trenutniRadnik.id,
+      komercijalista: true,
+      zavrsna_lokacija: tempLoc[0].formattedAddress,
+    };
+    console.warn("Gotovo radno vreme za komercijalistu");
     dispatch(action);
     router.replace("/");
   };

@@ -42,31 +42,50 @@ export async function fetchRadnici() {
 
 export async function dodajNoviTransport(data) {
   try {
-    // console.warn("Usli smo u fju");
-    // console.warn(data);
+    let d = new Date();
+    const dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
+    const docRef = addDoc(collection(db, "reports", dateString, "transport"), {
+      radnik_id: data.trenutniRadnik.id,
+      radnik_ime: data.trenutniRadnik.ime,
+      faktura_naziv: data.transport.faktura,
+      faktura_vrednost: data.transport.vrednostFakture,
+      firma: data.transport.firma,
+      pocetak_km_na_kolima: data.transport.kmPocetak,
+      kraj_km_na_kolima: data.transport.kmKraj,
+      napomena: data.transport.napomena,
+      odabranaLokacija: data.transport.odabranaLokacija,
+      pocetak_adresa: data.transport.pocetnaAdresa,
+      kraj_adresa: data.transport.zavrsnaLokacija,
+    });
+    return docRef;
+  } catch (err) {
+    console.warn("dodajNoviTransport error: ", err);
+    return false;
+  }
+}
+
+export async function dodajNovuAktivnosti(data) {
+  try {
     let d = new Date();
     const dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
     const docRef = addDoc(
-      collection(db, "reports", dateString, "komercijaliste"),
+      collection(db, "reports", dateString, "com_activities"),
       {
         radnik_id: data.trenutniRadnik.id,
         radnik_ime: data.trenutniRadnik.ime,
-        faktura_naziv: data.transport.faktura,
-        faktura_vrednost: data.transport.vrednostFakture,
-        firma: data.transport.firma,
-        pocetak_km_na_kolima: data.transport.kmPocetak,
-        kraj_km_na_kolima: data.transport.kmKraj,
-        napomena: data.transport.napomena,
-        odabranaLokacija: data.transport.odabranaLokacija,
-        pocetak_adresa: data.transport.pocetnaAdresa,
-        kraj_adresa: data.transport.zavrsnaLokacija,
+        pocetak_km_na_kolima: data.komAktivnosti.kmPocetak,
+        kraj_km_na_kolima: data.komAktivnosti.kmKraj,
+        napomena: data.komAktivnosti.napomena,
+        odabranaLokacija: data.komAktivnosti.odabranaLokacija,
+        pocetak_adresa: data.komAktivnosti.pocetnaAdresa,
+        kraj_adresa: data.komAktivnosti.zavrsnaLokacija,
       }
     );
     return docRef;
   } catch (err) {
-    console.warn("dodajNoviTransport error: ", err);
+    console.warn("dodajNovuAktivnost error: ", err);
+    return false;
   }
-  return true;
 }
 
 export async function dodajZavrsenTask(task, kolicina) {
@@ -116,8 +135,9 @@ export async function dodajZavrsenTask(task, kolicina) {
 export async function dodajRadnoVreme(radnik) {
   try {
     let d = new Date();
-
+    let tempRadnik = radnik;
     let dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
+
     radnik = {
       datum: d.getDate() + "." + dateString,
       radnik_id: radnik.id,
@@ -125,7 +145,15 @@ export async function dodajRadnoVreme(radnik) {
       kraj: radnik.kraj,
       pocetak: radnik.pocetak,
     };
+    if (tempRadnik.komercijalista) {
+      radnik = {
+        ...radnik,
+        zavrsna_lokacija: tempRadnik.zavrsna_lokacija,
+        pocetna_lokacija: tempRadnik.pocetna_lokacija,
+      };
+    }
 
+    console.log("Radnik db: :", radnik);
     const docDateRef = doc(db, "reports", dateString);
     const docSnap = await getDoc(docDateRef);
     if (!docSnap.exists()) {

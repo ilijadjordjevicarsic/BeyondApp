@@ -106,7 +106,7 @@ const radnici = [
   {
     id: "2003",
     ime: "Martina Tripković",
-    password: "BG27",
+    password: "Bg27",
     komercijalista: true,
     flagI: true,
     pozadina: "",

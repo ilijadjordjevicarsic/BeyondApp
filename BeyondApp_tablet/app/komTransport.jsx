@@ -18,7 +18,7 @@ import { router } from "expo-router";
 
 const KomTransport = () => {
   const { state, dispatch } = useStateContext();
-  const [finalnaLokacija, setfinalnaLokacija] = useState("");
+  const [finalnaLokacija, setFinalnaLokacija] = useState("");
   const [firma, setFirma] = useState("");
   const [faktura, setFaktura] = useState("");
   const [vrednostFakture, setVrednostFakture] = useState("");
@@ -26,7 +26,8 @@ const KomTransport = () => {
   const [napomena, setNapomena] = useState("");
   const [km, setKm] = useState(0);
   const [kmKraj, setKmKraj] = useState("");
-  const [zapoceto, setZapoceti] = useState(false);
+  const [zapoceto, setZapoceto] = useState(false);
+  const [procitanaAdresa, setProcitanaAdresa] = useState(false);
   const { latitude, longitude, getUserLocation } = useLocation();
 
   const unesi = async () => {
@@ -52,17 +53,19 @@ const KomTransport = () => {
       setKmKraj("");
       setNapomena("");
       setVrednostFakture("");
-      setZapoceti("");
-      setfinalnaLokacija("");
-      setZapoceti(false);
+      setFinalnaLokacija("");
+      setZapoceto(false);
+      setProcitanaAdresa(false);
 
       //Gp back
       router.back();
     });
   };
   const zapocni = async () => {
-    setZapoceti(true);
+    setZapoceto(true);
     let temp = await getUserLocation().then((resolve) => {
+      setProcitanaAdresa(true);
+      console.warn("Procitana je adresa");
       let tempLok = finalnaLokacija;
       if (finalnaLokacija == "0") tempLok = drugaLokacija;
       let action = {
@@ -115,7 +118,7 @@ const KomTransport = () => {
               ]}
               selectedValue={finalnaLokacija}
               onValueChange={(item) => {
-                setfinalnaLokacija(item);
+                setFinalnaLokacija(item);
                 // console.log(item);
               }}
               listComponentStyles={styles.dropdownContainerStyle}
@@ -210,6 +213,13 @@ const KomTransport = () => {
                   Alert.alert(
                     "Greška",
                     `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
+                  );
+                else if (Number(kmKraj) <= 0)
+                  Alert.alert("Greška", "Unesite ispravnu završnu kilometražu");
+                else if (!procitanaAdresa)
+                  Alert.alert(
+                    "Pažnja!",
+                    "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
                   );
                 else unesi();
               }}
