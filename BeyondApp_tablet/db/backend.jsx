@@ -56,6 +56,8 @@ export async function dodajNoviTransport(data) {
       odabranaLokacija: data.transport.odabranaLokacija,
       pocetak_adresa: data.transport.pocetnaAdresa,
       kraj_adresa: data.transport.zavrsnaLokacija,
+      pocetak_transporta: data.transport.pocetak_transporta,
+      kraj_transporta: data.transport.kraj_transporta,
     });
     return docRef;
   } catch (err) {
@@ -79,6 +81,8 @@ export async function dodajNovuAktivnosti(data) {
         odabranaLokacija: data.komAktivnosti.odabranaLokacija,
         pocetak_adresa: data.komAktivnosti.pocetnaAdresa,
         kraj_adresa: data.komAktivnosti.zavrsnaLokacija,
+        pocetak_aktivnosti: data.komAktivnosti.pocetak_aktivnosti,
+        kraj_aktivnosti: data.komAktivnosti.kraj_aktivnosti,
       }
     );
     return docRef;
@@ -153,7 +157,6 @@ export async function dodajRadnoVreme(radnik) {
       };
     }
 
-    console.log("Radnik db: :", radnik);
     const docDateRef = doc(db, "reports", dateString);
     const docSnap = await getDoc(docDateRef);
     if (!docSnap.exists()) {

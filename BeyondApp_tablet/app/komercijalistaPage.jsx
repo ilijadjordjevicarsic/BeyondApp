@@ -9,8 +9,8 @@ import useLocation from "../hooks/useLocation";
 const KomercijalistaPage = (props) => {
   const { state, dispatch } = useStateContext();
   const { latitude, longitude, getUserLocation } = useLocation();
+  const [krajRVBtnClicked, setKrajRVBtnClicked] = useState(true);
   const izloguj = async () => {
-    console.warn("Ovde smo na kraju");
     let tempLoc = await getUserLocation();
     let action = {
       type: ACTIONS.RV_END,
@@ -18,10 +18,13 @@ const KomercijalistaPage = (props) => {
       komercijalista: true,
       zavrsna_lokacija: tempLoc[0].formattedAddress,
     };
-    console.warn("Gotovo radno vreme za komercijalistu");
     dispatch(action);
     router.replace("/");
   };
+  useEffect(() => {
+    if (state.trenutniRadnik) setKrajRVBtnClicked(false);
+  }, [state.trenutniRadnik]);
+
   return (
     <View id="container" style={styles.container}>
       <View id="naslovILogOut" style={styles.naslovILogOut}>
@@ -29,7 +32,21 @@ const KomercijalistaPage = (props) => {
           <DefaultText style={styles.header}>Odabir aktivnosti</DefaultText>
         </View>
 
-        <Pressable style={styles.logOutBtn} onPress={() => izloguj()}>
+        <Pressable
+          style={[
+            styles.logOutBtn,
+            krajRVBtnClicked && {
+              backgroundColor: "grey",
+              borderColor: "dark grey",
+            },
+          ]}
+          onPress={() => {
+            if (!krajRVBtnClicked && state.trenutniRadnik) {
+              izloguj();
+              setKrajRVBtnClicked(true);
+            }
+          }}
+        >
           <DefaultText style={styles.logOutBtnTxt}>
             Kraj radnog vremena
           </DefaultText>

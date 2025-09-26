@@ -8,15 +8,19 @@ import {
   Alert,
 } from "react-native";
 import { DefaultText } from "../components/text";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Colors } from "../constants/colors";
 import komAktLokacije from "../db/komercijalneAktivnostiLocations";
 import Dropdown from "react-native-input-select";
 import { ACTIONS } from "../db/state";
 import { useStateContext } from "../db/state";
 import useLocation from "../hooks/useLocation";
+import { router } from "expo-router";
+import { useNavigation } from "expo-router";
+import { BackHandler } from "react-native";
 
 const KomKomAktivnosti = () => {
+  const navigation = useNavigation();
   const { state, dispatch } = useStateContext();
   const [finalnaLokacija, setFinalnaLokacija] = useState("");
   const [drugaLokacija, setDrugaLokacija] = useState("");
@@ -25,6 +29,7 @@ const KomKomAktivnosti = () => {
   const [kmKraj, setKmKraj] = useState("");
   const [zapoceto, setZapoceto] = useState(false);
   const [procitanaAdresa, setProcitanaAdresa] = useState(false);
+  const [btnClicked, setBtnClicked] = useState(false);
   const { latitude, longitude, getUserLocation } = useLocation();
 
   const zapocni = async () => {
@@ -45,32 +50,62 @@ const KomKomAktivnosti = () => {
       dispatch(action);
     });
   };
-  const unesi = async () => {
-    await getUserLocation().then((resolve) => {
-      //Dispatch the action
-      let action = {
-        type: ACTIONS.KOMAKTIVNOSTI_END,
-        data: {
-          zavrsnaLokacija: resolve[0].formattedAddress,
-          kmKraj: kmKraj,
-          napomena: napomena,
-        },
-      };
-      dispatch(action);
-      // console.warn("Unesi fja u komAktivnost, dispatch gotov");
-      //Reset the values
-      setDrugaLokacija("");
-      setKm("");
-      setKmKraj("");
-      setNapomena("");
-      setFinalnaLokacija("");
-      setZapoceto(false);
-      setProcitanaAdresa(false);
 
-      //Gp back
-      router.back();
-    });
+  const unesi = async () => {
+    let resolve = await getUserLocation();
+    //Dispatch the action
+    let action = {
+      type: ACTIONS.KOMAKTIVNOSTI_END,
+      data: {
+        zavrsnaLokacija: resolve[0].formattedAddress,
+        kmKraj: kmKraj,
+        napomena: napomena,
+      },
+    };
+    dispatch(action);
+    console.warn("Sta se ovde desilo?");
+    // console.warn("Unesi fja u komAktivnost, dispatch gotov");
+    //Reset the values
+    setDrugaLokacija("");
+    setKm("");
+    setKmKraj("");
+    setNapomena("");
+    setFinalnaLokacija("");
+    setZapoceto(false);
+    setProcitanaAdresa(false);
+    setBtnClicked(false);
+
+    //Gp back
+    // router.dismissAll();
+    router.replace("/komercijalistaPage");
   };
+
+  useEffect(() => {
+    // router.replace("/komKomAktivnosti");
+    if (zapoceto) {
+      if (finalnaLokacija == "0")
+        navigation.setOptions({
+          headerTitle: `Započeta komercijalna aktivnost u ${drugaLokacija}`,
+        });
+      else
+        navigation.setOptions({
+          headerTitle: `Započeta komercijalna aktivnost u ${finalnaLokacija}`,
+        });
+      navigation.setOptions({
+        gestureEnabled: false, // disables iOS swipe back
+        headerBackVisible: false, // hides the header back button
+      });
+
+      // 2. Disable Android hardware back button
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+      return () => sub.remove();
+    } else {
+      navigation.setOptions({
+        gestureEnabled: true,
+        headerBackVisible: true,
+      });
+    }
+  }, [zapoceto]);
 
   return (
     <View style={styles.container}>
@@ -162,24 +197,35 @@ const KomKomAktivnosti = () => {
           ></TextInput>
 
           <Pressable
-            style={styles.btn}
+            style={[
+              styles.btn,
+              btnClicked && {
+                backgroundColor: "grey",
+                borderColor: "dark grey",
+              },
+            ]}
             onPress={() => {
-              if (Number(kmKraj) < Number(km))
-                Alert.alert(
-                  "Greška",
-                  `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
-                );
-              else if (Number(kmKraj) <= 0)
-                Alert.alert("Greška", "Unesite ispravnu završnu kilometražu");
-              else if (!procitanaAdresa)
-                Alert.alert(
-                  "Pažnja!",
-                  "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
-                );
-              else unesi();
+              if (!btnClicked) {
+                if (Number(kmKraj) < Number(km))
+                  Alert.alert(
+                    "Greška",
+                    `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
+                  );
+                else if (Number(kmKraj) <= 0)
+                  Alert.alert("Greška", "Unesite ispravnu završnu kilometražu");
+                else if (!procitanaAdresa)
+                  Alert.alert(
+                    "Pažnja!",
+                    "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
+                  );
+                else unesi();
+                if (procitanaAdresa) setBtnClicked(true);
+              }
             }}
           >
-            <Text style={styles.btnTxt}>Završi</Text>
+            <Text style={[styles.btnTxt, btnClicked && { color: "dark grey" }]}>
+              Završi
+            </Text>
           </Pressable>
         </ScrollView>
       )}

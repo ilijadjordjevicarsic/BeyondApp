@@ -8,15 +8,16 @@ import {
 } from "react-native";
 import Dropdown from "react-native-input-select";
 import lokacije from "../db/transportLocations";
-import { useState } from "react";
-import { DefaultText } from "../components/text";
+import { useState, useEffect } from "react";
 import { Colors } from "../constants/colors";
 import { Alert } from "react-native";
 import useLocation from "../hooks/useLocation";
 import { ACTIONS, useStateContext } from "../db/state";
 import { router } from "expo-router";
+import { useNavigation } from "expo-router";
 
 const KomTransport = () => {
+  const navigation = useNavigation();
   const { state, dispatch } = useStateContext();
   const [finalnaLokacija, setFinalnaLokacija] = useState("");
   const [firma, setFirma] = useState("");
@@ -28,12 +29,11 @@ const KomTransport = () => {
   const [kmKraj, setKmKraj] = useState("");
   const [zapoceto, setZapoceto] = useState(false);
   const [procitanaAdresa, setProcitanaAdresa] = useState(false);
+  const [btnClicked, setBtnClicked] = useState(false);
   const { latitude, longitude, getUserLocation } = useLocation();
 
   const unesi = async () => {
-    console.warn("Unesi fja u komTransport, pocetak");
     await getUserLocation().then((resolve) => {
-      console.warn("Unesi fja u komTransport, pre dispatch");
       //Dispatch the action
       let action = {
         type: ACTIONS.TRANSPORT_END,
@@ -44,7 +44,6 @@ const KomTransport = () => {
         },
       };
       dispatch(action);
-      console.warn("Unesi fja u komTransport, dispatch gotov");
       //Reset the values
       setDrugaLokacija("");
       setFaktura("");
@@ -56,11 +55,44 @@ const KomTransport = () => {
       setFinalnaLokacija("");
       setZapoceto(false);
       setProcitanaAdresa(false);
+      setBtnClicked(false);
 
       //Gp back
-      router.back();
+      // router.dismissAll();
+      router.replace("/komercijalistaPage");
     });
   };
+
+  useEffect(() => {
+    if (zapoceto) {
+      if (finalnaLokacija == "0")
+        navigation.setOptions({
+          headerTitle: `Započet transport ka ${drugaLokacija}, faktura br. ${faktura}`,
+          gestureEnabled: false,
+          headerBackVisible: false,
+        });
+      else
+        navigation.setOptions({
+          headerTitle: `Započet transport ka ${finalnaLokacija}, faktura br. ${faktura}`,
+          gestureEnabled: false,
+          headerBackVisible: false,
+        });
+      navigation.setOptions({
+        gestureEnabled: false, // disables iOS swipe back
+        headerBackVisible: false, // hides the header back button
+      });
+
+      // 2. Disable Android hardware back button
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+      return () => sub.remove();
+    } else {
+      navigation.setOptions({
+        gestureEnabled: true,
+        headerBackVisible: true,
+      });
+    }
+  }, [zapoceto]);
+
   const zapocni = async () => {
     setZapoceto(true);
     let temp = await getUserLocation().then((resolve) => {
@@ -196,7 +228,10 @@ const KomTransport = () => {
               Napomena
             </Text>
             <TextInput
-              style={[styles.txtInput, { height: 100 }]}
+              style={[
+                styles.txtInput,
+                { height: 160, padding: 25, textAlignVertical: "top" },
+              ]}
               value={napomena}
               onChangeText={setNapomena}
             ></TextInput>
@@ -207,27 +242,38 @@ const KomTransport = () => {
                   backgroundColor: Colors.lightRed,
                   borderColor: Colors.darkRed,
                 },
+                btnClicked && {
+                  backgroundColor: "grey",
+                  borderColor: "dark grey",
+                },
               ]}
               onPress={() => {
-                if (Number(kmKraj) < Number(km))
-                  Alert.alert(
-                    "Greška",
-                    `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
-                  );
-                else if (Number(kmKraj) <= 0)
-                  Alert.alert("Greška", "Unesite ispravnu završnu kilometražu");
-                else if (!procitanaAdresa)
-                  Alert.alert(
-                    "Pažnja!",
-                    "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
-                  );
-                else unesi();
+                if (!btnClicked) {
+                  if (Number(kmKraj) < Number(km))
+                    Alert.alert(
+                      "Greška",
+                      `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
+                    );
+                  else if (Number(kmKraj) <= 0)
+                    Alert.alert(
+                      "Greška",
+                      "Unesite ispravnu završnu kilometražu"
+                    );
+                  else if (!procitanaAdresa)
+                    Alert.alert(
+                      "Pažnja!",
+                      "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
+                    );
+                  else unesi();
+                  if (procitanaAdresa) setBtnClicked(true);
+                }
               }}
             >
               <Text
                 style={[
                   styles.btnTxt,
                   { color: Colors.white, fontWeight: 500 },
+                  btnClicked && { color: "dark grey" },
                 ]}
               >
                 Zaustavi
