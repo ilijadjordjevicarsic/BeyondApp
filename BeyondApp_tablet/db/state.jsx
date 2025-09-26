@@ -7,7 +7,7 @@ import {
   dodajRadnoVreme,
   dodajZavrsenTask,
 } from "./backend";
-import { Alert } from "react-native";
+import { dodajNovuAktivnosti } from "./backend";
 
 export const ACTIONS = {
   RV_START: "rv_start",
@@ -16,6 +16,8 @@ export const ACTIONS = {
   TASK_END: "task_end",
   TRANSPORT_START: "transport_start",
   TRANSPORT_END: "transport_end",
+  KOMAKTIVNOSTI_START: "komaktivnosti_start",
+  KOMAKTIVNOSTI_END: "komaktivnosti_end",
   ENTER_TASK: "enter_task",
   CHANGE_LOCATION: "change_location",
 };
@@ -44,7 +46,14 @@ export const reducer = (state, action) => {
           },
         ],
       };
-      if (action.komercijalista) temp = { ...temp, trenutniRadnik: osoba };
+      if (action.komercijalista)
+        temp = {
+          ...temp,
+          trenutniRadnik: {
+            ...osoba,
+            pocetna_lokacija: action.pocetna_lokacija,
+          },
+        };
       temp.radnici.sort((a, b) => a.ime.localeCompare(b.ime));
       return temp;
     }
@@ -62,6 +71,15 @@ export const reducer = (state, action) => {
         ...osoba,
         kraj: h + ":" + m + ":" + s,
       };
+      if (action.komercijalista)
+        osoba = {
+          ...osoba,
+          zavrsna_lokacija: action.zavrsna_lokacija,
+          pocetna_lokacija: state.trenutniRadnik.pocetna_lokacija,
+          komercijalista: true,
+        };
+      console.log("Action: ", action);
+      console.log("Osoba: ", osoba);
       dodajRadnoVreme(osoba);
       let temp = state.radnici.filter((item) => item.id !== action.id);
       let tempState = { ...state, radnici: temp };
@@ -137,6 +155,19 @@ export const reducer = (state, action) => {
       };
       dodajNoviTransport(tempData);
       tempData = { ...tempData, transport: undefined };
+      return tempData;
+    }
+    case ACTIONS.KOMAKTIVNOSTI_START: {
+      let tempState = { ...state, komAktivnosti: action.data };
+      return tempState;
+    }
+    case ACTIONS.KOMAKTIVNOSTI_END: {
+      let tempData = {
+        ...state,
+        komAktivnosti: { ...state.komAktivnosti, ...action.data },
+      };
+      dodajNovuAktivnosti(tempData);
+      tempData = { ...tempData, komAktivnosti: undefined };
       return tempData;
     }
     default:

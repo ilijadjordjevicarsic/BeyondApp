@@ -22,7 +22,7 @@ const UnosRadnika = () => {
   const { state, dispatch } = useStateContext();
   const { latitude, longitude, errorMessage, getUserLocation } = useLocation();
 
-  async function unesi(id) {
+  async function unesi(id, komercijalista = false) {
     let osoba = radnici.find((doc) => doc.id == id);
     let bool = false;
     state.radnici.find((doc) => {
@@ -37,6 +37,16 @@ const UnosRadnika = () => {
       id: id,
       komercijalista: osoba.komercijalista,
     };
+    console.warn("Ovde smo na pocetku");
+    if (komercijalista) {
+      let tempLocation = await getUserLocation();
+      action = {
+        ...action,
+        pocetna_lokacija: tempLocation[0].formattedAddress,
+      };
+      console.warn("Poceto radno vreme za komercijalistu");
+    }
+
     await dispatch(action);
   }
 
@@ -146,27 +156,19 @@ const UnosRadnika = () => {
                     <Pressable
                       onPress={() => {
                         // TODO: ODKOMENTARISTATI OVO ZA VERIFIKACIJU SIFRE
-                        // if (password == trenutnaOsoba.password)
-                        {
-                          unesi(trenutnaOsoba.id).then(() => {
+                        if (password == trenutnaOsoba.password) {
+                          router.dismissAll();
+                          router.replace("/komercijalistaPage");
+                          unesi(trenutnaOsoba.id, true).then(() => {
                             //TODO: Dodati da se ubaci lokacija kada se zapocne RV
-                            // router.push("/komercijalistaPage");
-                            router.dismissAll();
-                            router.replace("/komercijalistaPage");
                           });
-                          getUserLocation().then(
-                            (response) => {
-                              console.warn("Odavde se loguje: ", response);
-                            } //TODO: ovdo sporo radi, popraviti
-                          );
                           setWrongPass(false);
                           setModalVisible(false);
                         }
                         // TODO: I OVO
-                        // else
-                        // {
-                        //   setWrongPass(true);
-                        // }
+                        else {
+                          setWrongPass(true);
+                        }
                       }}
                       style={[
                         styles.modalBtn,
