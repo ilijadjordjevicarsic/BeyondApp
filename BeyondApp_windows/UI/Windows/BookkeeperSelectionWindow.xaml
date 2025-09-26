@@ -5,14 +5,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:BeyondApp_windows.UI.Windows"
         mc:Ignorable="d"
-        Title="Main" Height="450" Width="800">
+        Title="Bookkeeper selection" Height="450" Width="800">
     <Grid>
-        <Label Content="Knjigovodja" HorizontalAlignment="Left" Margin="167,90,0,0" VerticalAlignment="Top"/>
-        <Button HorizontalAlignment="Left" Margin="473,116,0,0" VerticalAlignment="Top" Height="40" Width="99">
-            <TextBlock 
-                 Text="Odjavi se" 
-                 TextWrapping="Wrap" 
-                 TextAlignment="Center"/>
-        </Button>
+        <Label Content="Izbor knjigovodja" HorizontalAlignment="Left" Margin="167,90,0,0" VerticalAlignment="Top"/>
+        
     </Grid>
 </Window>

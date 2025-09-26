@@ -27,19 +27,7 @@ namespace BeyondApp_windows
 
             ServiceProvider = serviceCollection.BuildServiceProvider();
 
-            var session = ServiceProvider.GetRequiredService<IUserSessionService>();
-
-            if (session.Role == WorkerType.Manager)
-            {
-                ServiceProvider.GetRequiredService<ManagerWindow>().Show();
-            }
-            else if (session.Role == WorkerType.Bookkeeper)
-            {
-                if (string.IsNullOrEmpty(session.UserId))
-                    ServiceProvider.GetRequiredService<BookkeeperSelectionWindow>().Show(); 
-                else
-                    ServiceProvider.GetRequiredService<BookkeperWindow>().Show();
-            }
+            ServiceProvider.GetRequiredService<IAppStateManager>();
         }
 
         private void ConfigureServices(IServiceCollection services)
@@ -55,6 +43,7 @@ namespace BeyondApp_windows
             services.AddSingleton<IOpenFileService, OpenFileService>();
             services.AddSingleton<IProcessService,ProcessService>();
             services.AddSingleton<IUserSessionService, UserSessionService>();
+            services.AddSingleton<IAppStateManager, AppStateManager>();
 
             services.AddTransient<ManagerViewModel>();
             services.AddTransient<BookkeeperViewModel>();
