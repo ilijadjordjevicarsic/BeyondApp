@@ -18,7 +18,8 @@ namespace BeyondApp_windows.Services
         private Window? _currentWindow,oldWindow;
         private IMessageService _messageService;
 
-        public AppStateManager(IServiceProvider serviceProvider, IUserSessionService session, IMessageService messageService)
+        public AppStateManager(IServiceProvider serviceProvider, IUserSessionService session, IMessageService messageService,
+            IEventAggregator eventAggregator)
         {
             _messageService = messageService;
             _serviceProvider = serviceProvider;
@@ -33,6 +34,14 @@ namespace BeyondApp_windows.Services
                 Application.Current.Shutdown();
 
             }
+            eventAggregator.Subscribe<StartShiftMessage>((msg) =>
+            {
+                ChangeState(AppState.BookkeeperShiftInSession);
+            });
+            eventAggregator.Subscribe<EndShiftMessage>((msg) =>
+            {
+                ChangeState(AppState.Bookkeeper);
+            });
         }
 
         public void ChangeState(AppState newState)
@@ -47,6 +56,7 @@ namespace BeyondApp_windows.Services
                     AppState.Manager => _serviceProvider.GetRequiredService<ManagerWindow>(),
                     AppState.BookkeeperSelection => _serviceProvider.GetRequiredService<BookkeeperSelectionWindow>(),
                     AppState.Bookkeeper => _serviceProvider.GetRequiredService<BookkeperWindow>(),
+                    AppState.BookkeeperShiftInSession => _serviceProvider.GetRequiredService<BookkeeperShiftWindow>(),
                     _ => throw new NotImplementedException()
                 };
             }

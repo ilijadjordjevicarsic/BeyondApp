@@ -5,15 +5,22 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:BeyondApp_windows.UI.Windows"
         mc:Ignorable="d"
-        Title="LoggedInBookkeperMainWindow" Height="450" Width="800">
+        Title="Beyondapp" Height="350" Width="800">
     <Grid>
-        <Label Content="{Binding CurrentUserName}" HorizontalAlignment="Left" Height="57" Margin="73,60,0,0" VerticalAlignment="Top" Width="276"/>
-        <Button Command="{Binding LogoutCommand}" HorizontalAlignment="Left" Margin="473,116,0,0" VerticalAlignment="Top" Height="40" Width="99">
+        <Label Content="{Binding CurrentUserName}" HorizontalContentAlignment="Center" HorizontalAlignment="Center" Height="57" Margin="0,30,0,0" VerticalAlignment="Top" Width="276"/>
+        <Button Command="{Binding LogoutCommand}" HorizontalAlignment="Right" Margin="0,150,200,0" VerticalAlignment="Top" Height="40" Width="99">
             <TextBlock 
          Text="Odjavi se" 
          TextWrapping="Wrap" 
          TextAlignment="Center"
          />
+        </Button>
+        <Button Command="{Binding StartShiftCommand}" HorizontalAlignment="Left" Margin="200,150,0,0" VerticalAlignment="Top" Height="40" Width="99">
+            <TextBlock 
+             Text="Zapocni smenu" 
+             TextWrapping="Wrap" 
+             TextAlignment="Center"
+             />
         </Button>
     </Grid>
 </Window>

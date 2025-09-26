@@ -45,9 +45,10 @@ namespace BeyondApp_windows
             services.AddSingleton<IUserSessionService, UserSessionService>();
             services.AddSingleton<IAppStateManager, AppStateManager>();
             services.AddSingleton<ILocalStorageService, LocalStorageService>();
+            services.AddSingleton<IEventAggregator, EventAggregator>();
 
             services.AddTransient<ManagerViewModel>();
-            services.AddTransient<BookkeeperViewModel>();
+            services.AddSingleton<BookkeeperViewModel>();
             services.AddTransient<BookkeeperSelectionViewModel>();
 
             services.AddTransient<ManagerWindow>(provider =>
@@ -68,6 +69,13 @@ namespace BeyondApp_windows
             {
                 var vm = provider.GetRequiredService<BookkeeperViewModel>();
                 var window = new BookkeperWindow();
+                window.DataContext = vm;
+                return window;
+            });
+            services.AddTransient<BookkeeperShiftWindow>(provider =>
+            {
+                var vm = provider.GetRequiredService<BookkeeperViewModel>();
+                var window = new BookkeeperShiftWindow();
                 window.DataContext = vm;
                 return window;
             });

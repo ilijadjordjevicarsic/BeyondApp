@@ -1,5 +1,6 @@
 ﻿using BeyondApp_windows.Contracts;
 using BeyondApp_windows.Models;
+using BeyondApp_windows.Services;
 using BeyondApp_windows.Utils;
 using System;
 using System.Collections.Generic;
@@ -16,21 +17,40 @@ namespace BeyondApp_windows.ViewModels
     {
 
         public event PropertyChangedEventHandler PropertyChanged;
+        private readonly IEventAggregator _eventAggregator;
         private IUserSessionService _userSessionService;
-        Worker? _currentUser;
-        public string CurrentUserName => _currentUser?.Name ?? "Ime korisnika";
+        public string CurrentUserName => _userSessionService.CurrentUser?.Name ?? "Ime korisnika";
+        private DateTime _shiftStart;
 
 
         public ICommand LogoutCommand { get; }
-        public BookkeeperViewModel(IUserSessionService userSessionService)
+        public ICommand EndShiftCommand { get; }
+        public ICommand StartShiftCommand { get; }
+
+        public BookkeeperViewModel(IUserSessionService userSessionService,IEventAggregator eventAggregator)
         {
+            _eventAggregator = eventAggregator;
             _userSessionService = userSessionService;
-            _currentUser = _userSessionService.CurrentUser;
+
             LogoutCommand = new RelayCommand(()=> OnLogout());
+            EndShiftCommand = new RelayCommand(() => OnEndShift());
+            StartShiftCommand = new RelayCommand(() => OnStartShift());
         }
         private void OnLogout()
         {
             _userSessionService.ClearUserId();
+        }
+        private void OnEndShift()
+        {
+            _eventAggregator.Publish(new EndShiftMessage());
+            var shiftEnd = DateTime.Now;
+            var shiftDuration = shiftEnd - _shiftStart;
+            MessageBox.Show($"Shift ended. Duration: {shiftDuration.TotalHours:F2} hours.");
+        }
+        private void OnStartShift()
+        {
+            _eventAggregator.Publish(new StartShiftMessage());
+            _shiftStart = DateTime.Now;
         }
         protected void OnPropertyChanged(string name)
         {

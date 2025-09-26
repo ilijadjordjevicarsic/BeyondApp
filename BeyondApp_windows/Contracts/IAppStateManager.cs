@@ -11,7 +11,8 @@ namespace BeyondApp_windows.Contracts
     {
         Manager,
         BookkeeperSelection,
-        Bookkeeper
+        Bookkeeper,
+        BookkeeperShiftInSession
     }
     interface IAppStateManager
     {
