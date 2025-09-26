@@ -10,7 +10,7 @@ namespace BeyondApp_windows.Contracts
     {
         string Role { get; }
         string? UserId { get; }
-
+        event Action? SessionChanged;
         void SetUserId(string userId);
         void ClearUserId();
     }

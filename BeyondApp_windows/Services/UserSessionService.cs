@@ -14,6 +14,7 @@ namespace BeyondApp_windows.Services
         public string Role { get; set; }
 
         public string? UserId { get; set; }
+        public event Action? SessionChanged;
 
         public UserSessionService() 
         {
@@ -23,11 +24,15 @@ namespace BeyondApp_windows.Services
         public void ClearUserId()
         {
             ConfigWriter.SetSetting("UserId", "");
+
+            SessionChanged?.Invoke();
         }
 
         public void SetUserId(string userId)
         {
             ConfigWriter.SetSetting("UserId", userId);
+
+            SessionChanged?.Invoke();
         }
     }
 }
