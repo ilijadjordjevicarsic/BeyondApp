@@ -46,8 +46,8 @@ const RootLayout = () => {
               backgroundColor: Colors.darkBlue,
             },
             headerTitleStyle: { color: Colors.white },
-            headerBackVisible: false,
-            headerBackButtonMenuEnabled: true,
+            // headerBackVisible: false,
+            // headerBackButtonMenuEnabled: true,
           }}
         ></Stack.Screen>
         <Stack.Screen
@@ -59,8 +59,8 @@ const RootLayout = () => {
               backgroundColor: Colors.darkRed,
             },
             headerTitleStyle: { color: Colors.white },
-            headerBackVisible: false,
-            headerBackButtonMenuEnabled: true,
+            // headerBackVisible: false,
+            // headerBackButtonMenuEnabled: true,
           }}
         ></Stack.Screen>
         <Stack.Screen

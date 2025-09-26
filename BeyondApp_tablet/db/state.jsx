@@ -78,11 +78,9 @@ export const reducer = (state, action) => {
           pocetna_lokacija: state.trenutniRadnik.pocetna_lokacija,
           komercijalista: true,
         };
-      console.log("Action: ", action);
-      console.log("Osoba: ", osoba);
       dodajRadnoVreme(osoba);
       let temp = state.radnici.filter((item) => item.id !== action.id);
-      let tempState = { ...state, radnici: temp };
+      let tempState = { ...state, radnici: temp, trenutniRadnik: undefined };
       // TODO dodati da se zavrsi proces kada se zavrsi radno vreme
       return tempState;
     }
@@ -145,26 +143,74 @@ export const reducer = (state, action) => {
       return tempState;
     }
     case ACTIONS.TRANSPORT_START: {
-      let tempState = { ...state, transport: action.data };
+      let d = new Date();
+      let h = d.getHours(),
+        m = d.getMinutes(),
+        s = d.getSeconds();
+      if (h < 10) h = "0" + h;
+      if (m < 10) m = "0" + m;
+      if (s < 10) s = "0" + s;
+      let tempState = {
+        ...state,
+        transport: {
+          ...action.data,
+          pocetak_transporta: h + ":" + m + ":" + s,
+        },
+      };
       return tempState;
     }
     case ACTIONS.TRANSPORT_END: {
+      let d = new Date();
+      let h = d.getHours(),
+        m = d.getMinutes(),
+        s = d.getSeconds();
+      if (h < 10) h = "0" + h;
+      if (m < 10) m = "0" + m;
+      if (s < 10) s = "0" + s;
       let tempData = {
         ...state,
-        transport: { ...state.transport, ...action.data },
+        transport: {
+          ...state.transport,
+          ...action.data,
+          kraj_transporta: h + ":" + m + ":" + s,
+        },
       };
       dodajNoviTransport(tempData);
       tempData = { ...tempData, transport: undefined };
       return tempData;
     }
     case ACTIONS.KOMAKTIVNOSTI_START: {
-      let tempState = { ...state, komAktivnosti: action.data };
+      let d = new Date();
+      let h = d.getHours(),
+        m = d.getMinutes(),
+        s = d.getSeconds();
+      if (h < 10) h = "0" + h;
+      if (m < 10) m = "0" + m;
+      if (s < 10) s = "0" + s;
+      let tempState = {
+        ...state,
+        komAktivnosti: {
+          ...action.data,
+          pocetak_aktivnosti: h + ":" + m + ":" + s,
+        },
+      };
       return tempState;
     }
     case ACTIONS.KOMAKTIVNOSTI_END: {
+      let d = new Date();
+      let h = d.getHours(),
+        m = d.getMinutes(),
+        s = d.getSeconds();
+      if (h < 10) h = "0" + h;
+      if (m < 10) m = "0" + m;
+      if (s < 10) s = "0" + s;
       let tempData = {
         ...state,
-        komAktivnosti: { ...state.komAktivnosti, ...action.data },
+        komAktivnosti: {
+          ...state.komAktivnosti,
+          ...action.data,
+          kraj_aktivnosti: h + ":" + m + ":" + s,
+        },
       };
       dodajNovuAktivnosti(tempData);
       tempData = { ...tempData, komAktivnosti: undefined };

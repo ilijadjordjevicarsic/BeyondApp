@@ -3,13 +3,18 @@ import { DefaultText } from "../components/text";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { Colors } from "../constants/colors";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
 
 const OdabirMesta = (props) => {
   const [pressed, setPressed] = useState([false, false, false]);
   const { state, dispatch } = useStateContext();
+
+  useEffect(() => {
+    if (state.lokacija == "Teren" && state.radnici)
+      router.push("/komercijalistaPage");
+  }, []);
 
   const changeLocation = (location) => {
     let action = {
