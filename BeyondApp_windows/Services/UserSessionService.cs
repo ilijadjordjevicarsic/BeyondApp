@@ -11,14 +11,14 @@ namespace BeyondApp_windows.Services
 {
     class UserSessionService : IUserSessionService
     {
-        public string Role { get; set; }
+        public string? Role { get; set; }
 
         public string? UserId { get; set; }
         public event Action? SessionChanged;
 
         public UserSessionService() 
         {
-            Role=ConfigurationManager.AppSettings["UserRole"] ?? throw new Exception("Role not set in config");
+            Role = ConfigurationManager.AppSettings["UserRole"];
             UserId = ConfigurationManager.AppSettings["UserId"];
         }
         public void ClearUserId()
