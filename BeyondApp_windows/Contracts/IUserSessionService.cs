@@ -10,7 +10,6 @@ namespace BeyondApp_windows.Contracts
     interface IUserSessionService
     {
         string Role { get; }
-        string? UserId { get; }
         event Action? SessionChanged;
         Worker? CurrentUser { get; }
         void SetUser(Worker worker);

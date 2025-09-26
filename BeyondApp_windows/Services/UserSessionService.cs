@@ -12,34 +12,29 @@ namespace BeyondApp_windows.Services
 {
     class UserSessionService : IUserSessionService
     {
+        private readonly ILocalStorageService _localStorageService;
         public string? Role { get; set; }
 
-        public string? UserId { get; set; }
         public event Action? SessionChanged;
         public Worker? CurrentUser { get; set; }
 
 
-        public UserSessionService() 
+        public UserSessionService(ILocalStorageService localStorageService) 
         {
+            _localStorageService = localStorageService;
             Role = ConfigurationManager.AppSettings["UserRole"];
-            UserId = ConfigurationManager.AppSettings["UserId"];
-            //TODO: load user from database if UserId is not null or empty
-            if (!string.IsNullOrEmpty(UserId))
-                CurrentUser = new Worker { Id = UserId, Name = "Ana Antic" };
-            else CurrentUser = null;
+            CurrentUser = _localStorageService.LoadUser();
         }
         public void ClearUserId()
         {
-            ConfigWriter.SetSetting("UserId", "");
-            UserId="";
+            _localStorageService.ClearUserData();
             CurrentUser = null;
             SessionChanged?.Invoke();
         }
 
         public void SetUser(Worker worker)
         {
-            ConfigWriter.SetSetting("UserId", worker.Id);
-            UserId = worker.Id;
+            _localStorageService.SaveUserData(worker);
             CurrentUser = worker;
             SessionChanged?.Invoke();
         }

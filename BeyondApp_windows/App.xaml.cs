@@ -44,6 +44,7 @@ namespace BeyondApp_windows
             services.AddSingleton<IProcessService,ProcessService>();
             services.AddSingleton<IUserSessionService, UserSessionService>();
             services.AddSingleton<IAppStateManager, AppStateManager>();
+            services.AddSingleton<ILocalStorageService, LocalStorageService>();
 
             services.AddTransient<ManagerViewModel>();
             services.AddTransient<BookkeeperViewModel>();

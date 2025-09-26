@@ -1,0 +1,16 @@
+﻿using BeyondApp_windows.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace BeyondApp_windows.Contracts
+{
+    interface ILocalStorageService
+    {
+        void SaveUserData(Worker worker);
+        Worker? LoadUser();
+        void ClearUserData();
+    }
+}

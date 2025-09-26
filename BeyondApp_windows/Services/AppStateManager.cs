@@ -65,7 +65,7 @@ namespace BeyondApp_windows.Services
                 ChangeState(AppState.Manager);
             else if (session.Role == WorkerType.Bookkeeper)
             {
-                if (string.IsNullOrEmpty(session.UserId))
+                if (session.CurrentUser==null)
                     ChangeState(AppState.BookkeeperSelection);
                 else
                     ChangeState(AppState.Bookkeeper);
