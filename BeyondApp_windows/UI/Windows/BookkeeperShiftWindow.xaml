@@ -8,12 +8,14 @@
         Title="BeyondApp" Height="450" Width="800">
     <Grid>
         <Label Content="Working" HorizontalContentAlignment="Center" HorizontalAlignment="Center" Height="57" Margin="0,30,0,0" VerticalAlignment="Top" Width="276"/>
-        <Button Command="{Binding EndShiftCommand}" HorizontalAlignment="Center" Margin="0,150,0,0" VerticalAlignment="Top" Height="40" Width="99">
+        <Button Command="{Binding EndShiftCommand}" HorizontalAlignment="Center" Margin="0,0,0,150" VerticalAlignment="Bottom" Height="40" Width="99">
             <TextBlock 
          Text="Zavrsi smenu" 
          TextWrapping="Wrap" 
          TextAlignment="Center"
          />
         </Button>
+        <ComboBox HorizontalAlignment="Left" Margin="95,150,0,0" VerticalAlignment="Top" Width="120"/>
+        <TextBox Name="NumberTextBox" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="250,150,0,0" Height="20" Width="20" PreviewTextInput="NumberTextBox_PreviewTextInput" />
     </Grid>
 </Window>
