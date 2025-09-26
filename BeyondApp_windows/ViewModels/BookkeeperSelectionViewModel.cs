@@ -40,7 +40,7 @@ namespace BeyondApp_windows.ViewModels
         }
         private void OnSelectWorker(Worker worker)
         {
-            _userSessionService.SetUserId(worker.Id);
+            _userSessionService.SetUser(worker);
             Debug.WriteLine($"Selected Worker: {worker.Id} {worker.Name}");
         }
         protected void OnPropertyChanged(string name)

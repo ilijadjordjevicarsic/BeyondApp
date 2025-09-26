@@ -1,4 +1,5 @@
 ﻿using BeyondApp_windows.Contracts;
+using BeyondApp_windows.Models;
 using BeyondApp_windows.Utils;
 using System;
 using System.Collections.Generic;
@@ -16,11 +17,15 @@ namespace BeyondApp_windows.ViewModels
 
         public event PropertyChangedEventHandler PropertyChanged;
         private IUserSessionService _userSessionService;
+        Worker? _currentUser;
+        public string CurrentUserName => _currentUser?.Name ?? "Ime korisnika";
+
 
         public ICommand LogoutCommand { get; }
         public BookkeeperViewModel(IUserSessionService userSessionService)
         {
             _userSessionService = userSessionService;
+            _currentUser = _userSessionService.CurrentUser;
             LogoutCommand = new RelayCommand(()=> OnLogout());
         }
         private void OnLogout()

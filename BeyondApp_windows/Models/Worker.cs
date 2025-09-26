@@ -14,7 +14,7 @@ namespace BeyondApp_windows.Models
         public static string Bookkeeper = "Bookkeeper";
     }
     [FirestoreData]
-    internal class Worker
+    class Worker
     {
         [FirestoreDocumentId]
         public string Id { get; set; }
