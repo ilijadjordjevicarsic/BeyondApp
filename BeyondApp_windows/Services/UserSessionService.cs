@@ -24,14 +24,14 @@ namespace BeyondApp_windows.Services
         public void ClearUserId()
         {
             ConfigWriter.SetSetting("UserId", "");
-
+            UserId="";
             SessionChanged?.Invoke();
         }
 
         public void SetUserId(string userId)
         {
             ConfigWriter.SetSetting("UserId", userId);
-
+            UserId = userId;
             SessionChanged?.Invoke();
         }
     }

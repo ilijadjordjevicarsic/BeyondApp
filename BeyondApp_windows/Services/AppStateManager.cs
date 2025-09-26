@@ -15,7 +15,7 @@ namespace BeyondApp_windows.Services
     class AppStateManager:IAppStateManager
     {
         private readonly IServiceProvider _serviceProvider;
-        private Window? _currentWindow;
+        private Window? _currentWindow,oldWindow;
         private IMessageService _messageService;
 
         public AppStateManager(IServiceProvider serviceProvider, IUserSessionService session, IMessageService messageService)
@@ -37,7 +37,8 @@ namespace BeyondApp_windows.Services
 
         public void ChangeState(AppState newState)
         {
-            _currentWindow?.Close();
+
+            oldWindow = _currentWindow;
 
             try
             {
@@ -56,6 +57,7 @@ namespace BeyondApp_windows.Services
             }
 
             _currentWindow.Show();
+            oldWindow?.Close();
         }
         private void SyncWithSession(IUserSessionService session)
         {
