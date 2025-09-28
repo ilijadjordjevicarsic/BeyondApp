@@ -12,5 +12,9 @@ namespace BeyondApp_windows.Contracts
         void SaveUserData(Worker worker);
         Worker? LoadUser();
         void ClearUserData();
+        void SaveShiftData(BookkeeperShift shift);
+        BookkeeperShift? LoadShift();
+        void ClearShiftData();
+
     }
 }

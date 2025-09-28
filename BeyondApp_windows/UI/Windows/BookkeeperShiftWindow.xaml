@@ -10,7 +10,7 @@
     <Grid>
         <Label Content="Pocetak smene: " HorizontalContentAlignment="Center" HorizontalAlignment="Left" Margin="20,30,0,0" VerticalAlignment="Top"/>
 
-        <Label Content="{Binding ShiftStartTime}" HorizontalContentAlignment="Center" HorizontalAlignment="Left" Margin="150,30,0,0" VerticalAlignment="Top"/>
+        <Label Content="{Binding CurrentShift.Pocetak}" HorizontalContentAlignment="Center" HorizontalAlignment="Left" Margin="150,30,0,0" VerticalAlignment="Top"/>
         <Button Command="{Binding EndShiftCommand}" HorizontalAlignment="Right" Margin="0,30,20,0" VerticalAlignment="Top" Height="40" Width="99">
             <TextBlock 
          Text="Zavrsi smenu" 
@@ -23,7 +23,7 @@
             <Grid>
 
                 <Label Content="Tip dokumenata: " HorizontalContentAlignment="Center" HorizontalAlignment="Left" Margin="0,0,0,0" VerticalAlignment="Top"/>
-                <ComboBox SelectedIndex="0" SelectedItem="{Binding NewDocuments.DocumentType}" ItemsSource="{Binding DocumentTypes}" HorizontalAlignment="Left" Margin="0,30,0,0" VerticalAlignment="Top" Width="120"/>
+                <ComboBox SelectedIndex="0" SelectedItem="{Binding NewDocuments.DocumentType, UpdateSourceTrigger=PropertyChanged}" ItemsSource="{Binding DocumentTypes}" HorizontalAlignment="Left" Margin="0,30,0,0" VerticalAlignment="Top" Width="120"/>
                 
 
                 <Label Content="Broj dokumenata: " HorizontalContentAlignment="Center" HorizontalAlignment="Left" Margin="200,0,0,0" VerticalAlignment="Top"/>
@@ -32,7 +32,7 @@
 
 
                 <Label Content="Dokumenti: " HorizontalContentAlignment="Center" HorizontalAlignment="Right" Margin="0,0,225,0" VerticalAlignment="Top"/>
-                <TextBox Text="{Binding NewDocuments.DocumentNames}" Name="NameTextBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,30,0,0" Height="20" Width="300"/>
+                <TextBox Text="{Binding NewDocuments.DocumentNames, UpdateSourceTrigger=PropertyChanged}" Name="NameTextBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,30,0,0" Height="20" Width="300"/>
 
                 <Button Command="{Binding AddDocumentCommand}" HorizontalAlignment="Right" Margin="0,70,0,0" VerticalAlignment="Top" Width="99">
                     <TextBlock 
@@ -46,7 +46,7 @@
         </GroupBox>
 
         <Label Content="Uneti dokumenti:" HorizontalContentAlignment="Center" HorizontalAlignment="Left" Margin="20,227,0,0" VerticalAlignment="Top"/>
-        <DataGrid IsReadOnly="True" ItemsSource="{Binding CreatedDocuments}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="20,255,20,20">
+        <DataGrid IsReadOnly="True" ItemsSource="{Binding CurrentShift.CreatedDocuments}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="20,255,20,20">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Tip dokumenta" Binding="{Binding DocumentType}" Width="*"/>
                 <DataGridTextColumn  Header="Broj dokumenata" Binding="{Binding NumberOfDocuments}" Width="*"/>

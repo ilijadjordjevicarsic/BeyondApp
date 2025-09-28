@@ -15,27 +15,19 @@ using System.Windows.Input;
 
 namespace BeyondApp_windows.ViewModels
 {
-    public class Documents
-        {
-            public string DocumentType { get; set; }
-            public int? NumberOfDocuments { get; set; }
-            public string DocumentNames { get; set; }
-            public DateTime CreatedAt { get; set; }
-            public Documents()
-            {
-                DocumentType = string.Empty;
-                NumberOfDocuments = 0;
-                DocumentNames = string.Empty;
-            }
-        }
-    class BookkeeperViewModel : INotifyPropertyChanged
-    {
 
-        public event PropertyChangedEventHandler PropertyChanged;
-        private readonly IEventAggregator _eventAggregator;
-        private IUserSessionService _userSessionService;
-        private IMessageService _messageService;
-        public ObservableCollection<string>DocumentTypes { get; } = new ObservableCollection<string>
+        class BookkeeperViewModel : INotifyPropertyChanged
+        {
+            public event PropertyChangedEventHandler PropertyChanged;
+
+            private readonly IEventAggregator _eventAggregator;
+            private readonly IUserSessionService _userSessionService;
+            private readonly IMessageService _messageService;
+            private readonly ILocalStorageService _localStorageService;
+
+        public string CurrentUserName => _userSessionService.CurrentUser?.Name ?? "Ime korisnika";
+        // Document types
+        public ObservableCollection<string> DocumentTypes { get; } = new ObservableCollection<string>
         {
             "Faktura",
             "Otpremnica",
@@ -43,96 +35,137 @@ namespace BeyondApp_windows.ViewModels
             "Kompenzacija",
             "Knjizno odobrenje"
         };
-        
-        public ObservableCollection<Documents> CreatedDocuments { get; } = new ObservableCollection<Documents>
-        {
-            new Documents { DocumentType = "Faktura", NumberOfDocuments = 5, DocumentNames = "Faktura1, Faktura2, Faktura3, Faktura4, Faktura5", CreatedAt = DateTime.Now.AddHours(-2) },
-            new Documents { DocumentType = "Otpremnica", NumberOfDocuments = 3, DocumentNames = "Otpremnica1, Otpremnica2, Otpremnica3", CreatedAt = DateTime.Now.AddHours(-1) },
-            new Documents { DocumentType = "Povratnica", NumberOfDocuments = 2, DocumentNames = "Povratnica1, Povratnica2", CreatedAt = DateTime.Now.AddMinutes(-30) },
-            new Documents { DocumentType = "Kompenzacija", NumberOfDocuments = 4, DocumentNames = "Kompenzacija1, Kompenzacija2, Kompenzacija3, Kompenzacija4", CreatedAt = DateTime.Now.AddMinutes(-15) },
-            new Documents { DocumentType = "Knjizno odobrenje", NumberOfDocuments = 1, DocumentNames = "KnjiznoOdobrenje1", CreatedAt = DateTime.Now.AddMinutes(-5) }
-        };
-        public Documents NewDocuments { get; set; }
-        public string CurrentUserName => _userSessionService.CurrentUser?.Name ?? "Ime korisnika";
-        private DateTime _shiftStart;
-        public string ShiftStartTime => _shiftStart.ToString();
 
-
-        public ICommand LogoutCommand { get; }
-        public ICommand EndShiftCommand { get; }
-        public ICommand StartShiftCommand { get; }
-        public ICommand DeleteDocumentCommand { get; }
-        public ICommand AddDocumentCommand { get; }
-
-        public BookkeeperViewModel(IMessageService messageService, IUserSessionService userSessionService,IEventAggregator eventAggregator)
-        {
-            _eventAggregator = eventAggregator;
-            _userSessionService = userSessionService;
-            _messageService = messageService;
-
-            NewDocuments = new Documents();
-
-            LogoutCommand = new RelayCommand(()=> OnLogout());
-            EndShiftCommand = new RelayCommand(() => OnEndShift());
-            StartShiftCommand = new RelayCommand(() => OnStartShift());
-            DeleteDocumentCommand = new RelayCommand(param => OnDeleteDocument((Documents)param));
-            AddDocumentCommand = new RelayCommand(() => OnAddDocument());
-
-        }
-        private void OnAddDocument()
-        {
-            if (string.IsNullOrWhiteSpace(NewDocuments.DocumentType))
+            // The shift object
+            private BookkeeperShift _currentShift;
+            public BookkeeperShift? CurrentShift
             {
-                _messageService.ShowMessage("Izaberite tip dokumenata");
-                return;
+                get => _currentShift;
+                set
+                {
+                    if (_currentShift != value)
+                    {
+                        _currentShift = value;
+                        OnPropertyChanged(nameof(CurrentShift));
+                        if (value != null)
+                        {
+                            _eventAggregator.Publish(new StartShiftMessage());
+                            _localStorageService.SaveShiftData(value);
+                        }
+                        else
+                        {
+                            _localStorageService.ClearShiftData();
+
+                             _eventAggregator.Publish(new EndShiftMessage());
+                    }
+                    }
+                }
             }
-            if( NewDocuments.NumberOfDocuments == null)
+
+            // New documents being added
+            private BookkeeperDocuments _newDocuments;
+            public BookkeeperDocuments NewDocuments
             {
-                _messageService.ShowMessage("Unesite broj dokumenata");
-                return;
+                get => _newDocuments;
+                set
+                {
+                    if (_newDocuments != value)
+                    {
+                        _newDocuments = value;
+                        OnPropertyChanged(nameof(NewDocuments));
+                    }
+                }
             }
-            if(NewDocuments.NumberOfDocuments <= 0)
+
+            // Commands
+            public ICommand LogoutCommand { get; }
+            public ICommand EndShiftCommand { get; }
+            public ICommand StartShiftCommand { get; }
+            public ICommand DeleteDocumentCommand { get; }
+            public ICommand AddDocumentCommand { get; }
+
+            public BookkeeperViewModel(ILocalStorageService localStorageService, IMessageService messageService, IUserSessionService userSessionService, IEventAggregator eventAggregator)
             {
-                _messageService.ShowMessage("Broj dokumenata mora biti veci od nule");
-                return;
+                _messageService = messageService;
+                _userSessionService = userSessionService;
+                _eventAggregator = eventAggregator;
+                _localStorageService = localStorageService;
+
+            NewDocuments = new BookkeeperDocuments();
+                
+                CurrentShift =_localStorageService.LoadShift();
+
+                LogoutCommand = new RelayCommand(OnLogout);
+                StartShiftCommand = new RelayCommand(OnStartShift);
+                EndShiftCommand = new RelayCommand(OnEndShift);
+                AddDocumentCommand = new RelayCommand(OnAddDocument);
+                DeleteDocumentCommand = new RelayCommand(param => OnDeleteDocument((BookkeeperDocuments)param));
             }
-            if (string.IsNullOrWhiteSpace(NewDocuments.DocumentNames))
+
+            private void OnStartShift()
             {
-                _messageService.ShowMessage("Unesite nazive dokumenata");
-                return;
+                CurrentShift = new BookkeeperShift(
+                    radnikIme: _userSessionService.CurrentUser?.Name ?? "Ime korisnika",
+                    radnikId: _userSessionService.CurrentUser?.Id ?? string.Empty
+                );
+                NewDocuments = new BookkeeperDocuments();
+                OnPropertyChanged(nameof(CurrentShift));
             }
-            NewDocuments.CreatedAt = DateTime.Now;
-            CreatedDocuments.Add(NewDocuments);
-            NewDocuments = new Documents();
-        }
-        private void OnDeleteDocument(Documents documents)
-        {
-            if(documents!=null)
+
+            private void OnEndShift()
             {
-                CreatedDocuments.Remove(documents);
+                if (CurrentShift == null) return;
+
+                CurrentShift.EndShift(emailsSent: 0); 
+                var duration = CurrentShift.WorkHours();
+                MessageBox.Show($"Shift ended. Duration: {duration:F2} hours.");
+                CurrentShift = null;
+
+        }
+
+            private void OnAddDocument()
+            {
+                if (string.IsNullOrWhiteSpace(NewDocuments.DocumentType))
+                {
+                    _messageService.ShowMessage("Izaberite tip dokumenata");
+                    return;
+                }
+                if (NewDocuments.NumberOfDocuments == null || NewDocuments.NumberOfDocuments <= 0)
+                {
+                    _messageService.ShowMessage("Unesite validan broj dokumenata");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(NewDocuments.DocumentNames))
+                {
+                    _messageService.ShowMessage("Unesite nazive dokumenata");
+                    return;
+                }
+
+                NewDocuments.CreatedAt = DateTime.Now;
+                CurrentShift?.AddDocuments(NewDocuments);
+                NewDocuments = new BookkeeperDocuments();
+                _localStorageService.SaveShiftData(CurrentShift);
+        }
+
+            private void OnDeleteDocument(BookkeeperDocuments doc)
+            {
+                if (doc != null)
+                {
+                    CurrentShift?.RemoveDocuments(doc);
+                    _localStorageService.SaveShiftData(CurrentShift);
             }
-        }
-        private void OnLogout()
-        {
-            _userSessionService.ClearUserId();
-        }
-        private void OnEndShift()
-        {
-            _eventAggregator.Publish(new EndShiftMessage());
-            var shiftEnd = DateTime.Now;
-            var shiftDuration = shiftEnd - _shiftStart;
-            MessageBox.Show($"Shift ended. Duration: {shiftDuration.TotalHours:F2} hours.");
-        }
-        private void OnStartShift()
-        {
-            _shiftStart = DateTime.Now;
-            NewDocuments = new Documents();
-            _eventAggregator.Publish(new StartShiftMessage());
-        }
+            }
+
+            private void OnLogout()
+            {
+                _userSessionService.ClearUserId();
+            }
+
         protected void OnPropertyChanged(string name)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }
+    
     }
-
+    
 }
