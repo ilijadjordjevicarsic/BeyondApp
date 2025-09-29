@@ -18,15 +18,17 @@ namespace BeyondApp_windows.ViewModels
         
         public event PropertyChangedEventHandler PropertyChanged;
         private IUserSessionService _userSessionService;
+        private IWorkersCacheService _workersCacheService;
         public ObservableCollection<Worker> Workers { get; set; } = new ObservableCollection<Worker>();
 
         public ICommand SelectWorkerCommand { get; }
 
-        public BookkeeperSelectionViewModel(IUserSessionService userSessionService)
+        public BookkeeperSelectionViewModel(IWorkersCacheService workersCacheService, IUserSessionService userSessionService)
         {
             _userSessionService = userSessionService;
+            _workersCacheService = workersCacheService;
 
-            Workers.Add(new Worker { Id = "1", Name = "Alice Wazowski" });
+            /*Workers.Add(new Worker { Id = "1", Name = "Alice Wazowski" });
             Workers.Add(new Worker { Id = "2", Name = "Bob  Wazowski" });
             Workers.Add(new Worker { Id = "3", Name = "Charlie  Wazowski" });
             Workers.Add(new Worker { Id = "4", Name = "Diana  Wazowski" });
@@ -34,9 +36,19 @@ namespace BeyondApp_windows.ViewModels
             Workers.Add(new Worker { Id = "6", Name = "Fiona" });
             Workers.Add(new Worker { Id = "7", Name = "George" });
             Workers.Add(new Worker { Id = "8", Name = "Hannah" });
-            Workers.Add(new Worker { Id = "9", Name = "Ian" });
+            Workers.Add(new Worker { Id = "9", Name = "Ian" });*/
 
+
+            _=LoadBookkeepers();
             SelectWorkerCommand = new RelayCommand(param=>OnSelectWorker((Worker)param));
+        }
+        private async Task LoadBookkeepers()
+        {
+            foreach (var w in await _workersCacheService.GetWorkersAsync())
+            {
+                Workers.Add(w);
+            }
+            OnPropertyChanged(nameof(Workers));
         }
         private void OnSelectWorker(Worker worker)
         {

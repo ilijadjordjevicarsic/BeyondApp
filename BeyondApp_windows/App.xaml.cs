@@ -46,6 +46,7 @@ namespace BeyondApp_windows
             services.AddSingleton<IAppStateManager, AppStateManager>();
             services.AddSingleton<ILocalStorageService, LocalStorageService>();
             services.AddSingleton<IEventAggregator, EventAggregator>();
+            services.AddSingleton<IWorkersCacheService, WorkersCacheService>();
 
             services.AddTransient<ManagerViewModel>();
             services.AddTransient<BookkeeperViewModel>();

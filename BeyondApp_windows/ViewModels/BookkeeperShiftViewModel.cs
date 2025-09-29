@@ -26,6 +26,7 @@ namespace BeyondApp_windows.ViewModels
         private readonly IMessageService _messageService;
         private readonly ILocalStorageService _localStorageService;
 
+
         // Document types
         public ObservableCollection<string> DocumentTypes { get; set; }
 
