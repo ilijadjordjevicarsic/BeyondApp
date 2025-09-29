@@ -16,5 +16,6 @@ namespace BeyondApp_windows.Contracts
         Task<List<Shift>> GetShiftsForMonthAsync(string reportId);
         Task<List<Product>> GetProductsAsync();
         Task<List<Process>> GetProcessesForProductAsync(string productName);
+        Task SaveBookkeeperShiftAsync(BookkeeperShift shift);
     }
 }

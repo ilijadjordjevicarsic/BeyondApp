@@ -25,6 +25,7 @@ namespace BeyondApp_windows.ViewModels
         private readonly IUserSessionService _userSessionService;
         private readonly IMessageService _messageService;
         private readonly ILocalStorageService _localStorageService;
+        private readonly IFireStoreService _fireStoreService;
 
 
         // Document types
@@ -73,12 +74,13 @@ namespace BeyondApp_windows.ViewModels
         public ICommand AddDocumentCommand { get; }
         public ICommand EndShiftCommand { get; }
 
-        public BookkeeperShiftViewModel(ILocalStorageService localStorageService, IMessageService messageService, IUserSessionService userSessionService, IEventAggregator eventAggregator)
+        public BookkeeperShiftViewModel(IFireStoreService fireStoreService, ILocalStorageService localStorageService, IMessageService messageService, IUserSessionService userSessionService, IEventAggregator eventAggregator)
         {
             _messageService = messageService;
             _userSessionService = userSessionService;
             _eventAggregator = eventAggregator;
             _localStorageService = localStorageService;
+            _fireStoreService = fireStoreService;
 
             NewDocuments = new BookkeeperDocuments();
 
@@ -112,8 +114,10 @@ namespace BeyondApp_windows.ViewModels
             {
 
                 CurrentShift.EndShift(emailsSent: (int)dialog.Result);
+                _fireStoreService.SaveBookkeeperShiftAsync(CurrentShift);
                 var duration = CurrentShift.WorkHours();
                 MessageBox.Show($"Shift ended. Duration: {duration:F2} hours.");
+
                 _localStorageService.ClearShiftData();
                 _eventAggregator.Publish(new EndShiftMessage());
             }

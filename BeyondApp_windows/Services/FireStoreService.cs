@@ -62,10 +62,22 @@ namespace BeyondApp_windows.Services
 
             return processes;
         }
-        public async Task AddShiftAsync(BookkeeperShift shift)
+        public async Task SaveBookkeeperShiftAsync(BookkeeperShift shift)
         {
+            if (shift == null) throw new ArgumentNullException(nameof(shift));
 
+            string monthYearDocId = $"{DateTime.Now.Month}.{DateTime.Now.Year}";
 
+            DocumentReference monthDocRef = db.Collection("reports").Document(monthYearDocId);
+
+            CollectionReference shiftsCollection = monthDocRef.Collection("shifts");
+
+            DocumentReference shiftDocRef = await shiftsCollection.AddAsync(shift);
+
+            CollectionReference documentsCollection = shiftDocRef.Collection("dokumenti");
+
+            var tasks = shift.CreatedDocuments.Select(doc => documentsCollection.AddAsync(doc));
+            await Task.WhenAll(tasks);
         }
         public async Task RenameDocumentWithSubcollectionsAsync(string collectionName, string oldDocId, string newDocId)
         {

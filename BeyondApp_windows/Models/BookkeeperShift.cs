@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Google.Cloud.Firestore;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -8,15 +9,17 @@ using System.Threading.Tasks;
 
 namespace BeyondApp_windows.Models
 {
+    [FirestoreData]
     class BookkeeperShift:Shift,INotifyPropertyChanged
     {
         public ObservableCollection<BookkeeperDocuments> CreatedDocuments { get; set; }
+        [FirestoreProperty("broj_mejlova")]
         public int EmailsSent { get; set; }
         public BookkeeperShift(string radnikIme,string radnikId):base()
         {
             CreatedDocuments = new ObservableCollection<BookkeeperDocuments>();
             EmailsSent = 0;
-            this.Datum = DateTime.Now.ToString("dd.MM.yyyy");
+            this.Datum = DateTime.Now.ToString("d.M.yyyy");
             this.Pocetak = DateTime.Now.ToString("HH:mm:ss");
             this.Kraj = string.Empty;
             this.Radnik_id = radnikId;
