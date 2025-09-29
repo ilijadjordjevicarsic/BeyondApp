@@ -2,6 +2,7 @@
 using BeyondApp_windows.Models;
 using BeyondApp_windows.Services;
 using BeyondApp_windows.UI;
+using BeyondApp_windows.UI.Dialogs;
 using BeyondApp_windows.Utils;
 using System;
 using System.Collections.Generic;
@@ -99,12 +100,22 @@ namespace BeyondApp_windows.ViewModels
 
         private void OnEndShift()
         {
+            var dialog= new NumberInputDialog("Unesite broj poslatih emailova tokom smene:", "Kraj smene")
+            { Owner=Application.Current.MainWindow};
+            if (dialog.ShowDialog() != true || dialog.Result == null)
+            {
+                _messageService.ShowMessage("Morate uneti broj poslatih emailova da biste završili smenu.");
+                return;
+            }
+            else
+            {
 
-            CurrentShift.EndShift(emailsSent: 0);
-            var duration = CurrentShift.WorkHours();
-            MessageBox.Show($"Shift ended. Duration: {duration:F2} hours.");
-            _localStorageService.ClearShiftData();
-            _eventAggregator.Publish(new EndShiftMessage());
+                CurrentShift.EndShift(emailsSent: (int)dialog.Result);
+                var duration = CurrentShift.WorkHours();
+                MessageBox.Show($"Shift ended. Duration: {duration:F2} hours.");
+                _localStorageService.ClearShiftData();
+                _eventAggregator.Publish(new EndShiftMessage());
+            }
         }
 
         private void OnAddDocument()
