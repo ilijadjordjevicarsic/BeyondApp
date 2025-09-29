@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.IO;
 using BeyondApp_windows.Models;
 using System.Text.Json;
+using System.Collections.ObjectModel;
 
 namespace BeyondApp_windows.Services
 {
@@ -18,6 +19,9 @@ namespace BeyondApp_windows.Services
         private const string ShiftFileName = "shift.json";
         private readonly string _shiftFilePath;
 
+        private const string DocumentTypesFileName = "document_types.json";
+        private readonly string _documentTypesFilePath;
+
         public LocalStorageService()
         {
             var appDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -28,6 +32,7 @@ namespace BeyondApp_windows.Services
             }
             _userFilePath = Path.Combine(appFolderPath, UserFileName);
             _shiftFilePath = Path.Combine(appFolderPath, ShiftFileName);
+            _documentTypesFilePath = Path.Combine(appFolderPath, DocumentTypesFileName);
         }
         public void SaveUserData(Worker worker)
         {
@@ -57,12 +62,17 @@ namespace BeyondApp_windows.Services
         }
         public void SaveShiftData(BookkeeperShift shift)
         {
+            if (shift == null) return;
             var json = JsonSerializer.Serialize(shift);
             File.WriteAllText(_shiftFilePath, json);
         }
+        public bool ShiftDataExists()
+        {
+            return File.Exists(_shiftFilePath);
+        }
         public BookkeeperShift? LoadShift()
         {
-            if (!File.Exists(_shiftFilePath)) return null;
+            if (!ShiftDataExists()) return null;
             try
             {
                 var json = File.ReadAllText(_shiftFilePath);
@@ -78,6 +88,26 @@ namespace BeyondApp_windows.Services
             if (File.Exists(_shiftFilePath))
             {
                 File.Delete(_shiftFilePath);
+            }
+        }
+        public void SaveDocumentTypes(ObservableCollection<string>documentTypes)
+        {
+            if(documentTypes==null) return;
+            var json = JsonSerializer.Serialize(documentTypes);
+            File.WriteAllText(_documentTypesFilePath, json);
+        }
+        public ObservableCollection<string> LoadDocumentTypes()
+        {
+            if (!File.Exists(_documentTypesFilePath)) return new ObservableCollection<string>();
+            try
+            {
+                var json = File.ReadAllText(_documentTypesFilePath);
+                var types = JsonSerializer.Deserialize<ObservableCollection<string>>(json);
+                return types ?? new ObservableCollection<string>();
+            }
+            catch
+            {
+                return new ObservableCollection<string>();
             }
         }
     }

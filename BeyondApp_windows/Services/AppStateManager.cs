@@ -17,12 +17,14 @@ namespace BeyondApp_windows.Services
         private readonly IServiceProvider _serviceProvider;
         private Window? _currentWindow,oldWindow;
         private IMessageService _messageService;
+        private ILocalStorageService _localStorageService;
 
-        public AppStateManager(IServiceProvider serviceProvider, IUserSessionService session, IMessageService messageService,
+        public AppStateManager(ILocalStorageService localStorageService,IServiceProvider serviceProvider, IUserSessionService session, IMessageService messageService,
             IEventAggregator eventAggregator)
         {
             _messageService = messageService;
             _serviceProvider = serviceProvider;
+            _localStorageService = localStorageService;
             try
             {
                 session.SessionChanged += () => SyncWithSession(session);
@@ -75,10 +77,15 @@ namespace BeyondApp_windows.Services
                 ChangeState(AppState.Manager);
             else if (session.Role == WorkerType.Bookkeeper)
             {
-                if (session.CurrentUser==null)
+                if (session.CurrentUser == null)
                     ChangeState(AppState.BookkeeperSelection);
                 else
-                    ChangeState(AppState.Bookkeeper);
+                { 
+                    if(_localStorageService.ShiftDataExists())
+                        ChangeState(AppState.BookkeeperShiftInSession);
+                    else
+                        ChangeState(AppState.Bookkeeper);
+                }
             }
             else if(session.Role== null)
             {

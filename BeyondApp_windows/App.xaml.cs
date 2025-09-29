@@ -48,8 +48,9 @@ namespace BeyondApp_windows
             services.AddSingleton<IEventAggregator, EventAggregator>();
 
             services.AddTransient<ManagerViewModel>();
-            services.AddSingleton<BookkeeperViewModel>();
+            services.AddTransient<BookkeeperViewModel>();
             services.AddTransient<BookkeeperSelectionViewModel>();
+            services.AddTransient<BookkeeperShiftViewModel>();
 
             services.AddTransient<ManagerWindow>(provider =>
             {
@@ -74,7 +75,7 @@ namespace BeyondApp_windows
             });
             services.AddTransient<BookkeeperShiftWindow>(provider =>
             {
-                var vm = provider.GetRequiredService<BookkeeperViewModel>();
+                var vm = provider.GetRequiredService<BookkeeperShiftViewModel>();
                 var window = new BookkeeperShiftWindow();
                 window.DataContext = vm;
                 return window;
