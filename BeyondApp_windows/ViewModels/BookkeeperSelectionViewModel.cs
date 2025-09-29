@@ -28,15 +28,6 @@ namespace BeyondApp_windows.ViewModels
             _userSessionService = userSessionService;
             _workersCacheService = workersCacheService;
 
-            /*Workers.Add(new Worker { Id = "1", Name = "Alice Wazowski" });
-            Workers.Add(new Worker { Id = "2", Name = "Bob  Wazowski" });
-            Workers.Add(new Worker { Id = "3", Name = "Charlie  Wazowski" });
-            Workers.Add(new Worker { Id = "4", Name = "Diana  Wazowski" });
-            Workers.Add(new Worker { Id = "5", Name = "Ethan" });
-            Workers.Add(new Worker { Id = "6", Name = "Fiona" });
-            Workers.Add(new Worker { Id = "7", Name = "George" });
-            Workers.Add(new Worker { Id = "8", Name = "Hannah" });
-            Workers.Add(new Worker { Id = "9", Name = "Ian" });*/
 
 
             _=LoadBookkeepers();

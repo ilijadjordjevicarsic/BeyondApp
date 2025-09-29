@@ -1,7 +1,7 @@
 ﻿<Window x:Class="BeyondApp_windows.UI.Dialogs.NumberInputDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Enter a Number" Height="150" Width="400"
+        Title="{Binding TitleText}" Height="150" Width="400"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" WindowStyle="SingleBorderWindow">
     <Grid Margin="10">

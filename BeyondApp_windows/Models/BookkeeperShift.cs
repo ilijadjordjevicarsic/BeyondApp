@@ -48,11 +48,11 @@ namespace BeyondApp_windows.Models
         }
         public BookkeeperShift()
         {
-            CreatedDocuments = new ObservableCollection<BookkeeperDocuments>();
+            /*CreatedDocuments = new ObservableCollection<BookkeeperDocuments>();
             EmailsSent = 0;
             Datum = DateTime.Now.ToString("dd.MM.yyyy");
             Pocetak = DateTime.Now.ToString("HH:mm:ss");
-            Kraj = string.Empty;
+            Kraj = string.Empty;*/
         }
     }
 }

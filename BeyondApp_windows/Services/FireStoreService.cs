@@ -62,6 +62,11 @@ namespace BeyondApp_windows.Services
 
             return processes;
         }
+        public async Task AddShiftAsync(BookkeeperShift shift)
+        {
+
+
+        }
         public async Task RenameDocumentWithSubcollectionsAsync(string collectionName, string oldDocId, string newDocId)
         {
             var sourceDoc = db.Collection(collectionName).Document(oldDocId);
