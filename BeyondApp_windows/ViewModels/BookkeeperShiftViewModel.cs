@@ -141,7 +141,7 @@ namespace BeyondApp_windows.ViewModels
                 return;
             }
 
-            NewDocuments.CreatedAt = DateTime.Now;
+            NewDocuments.CreatedAt = DateTime.Now.ToString("HH:mm:ss"); ;
             CurrentShift.AddDocuments(NewDocuments);
             NewDocuments = new BookkeeperDocuments();
             _localStorageService.SaveShiftData(CurrentShift);

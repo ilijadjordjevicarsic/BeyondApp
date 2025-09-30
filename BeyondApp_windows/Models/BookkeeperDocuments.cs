@@ -19,7 +19,7 @@ namespace BeyondApp_windows.Models
         [FirestoreProperty("imena_dokumenata")]
         public string DocumentNames { get; set; }
         [FirestoreProperty("kreirano")]
-        public DateTime CreatedAt { get; set; }
+        public string CreatedAt { get; set; }
         public BookkeeperDocuments()
         {
             DocumentType = "Faktura";

@@ -33,7 +33,7 @@ namespace BeyondApp_windows.Services
         public async Task<List<Worker>> GetWorkersAsync()
         {
             if (_memoryCache != null) return _memoryCache;
-            if(File.Exists(_workersCacheFilePath)&&File.GetLastWriteTime(_workersCacheFilePath) > DateTime.Now.AddDays(-1))
+            if(File.Exists(_workersCacheFilePath)&&File.GetLastWriteTime(_workersCacheFilePath) > DateTime.Now.AddHours(-19))
             {
                 var json = File.ReadAllText(_workersCacheFilePath);
                 _memoryCache = JsonSerializer.Deserialize<List<Worker>>(json);

@@ -70,13 +70,21 @@ namespace BeyondApp_windows.Services
 
             DocumentReference monthDocRef = db.Collection("reports").Document(monthYearDocId);
 
+
+            var monthData = new { lastUpdated = FieldValue.ServerTimestamp };
+            await monthDocRef.SetAsync(monthData, SetOptions.MergeAll);
+
             CollectionReference shiftsCollection = monthDocRef.Collection("shifts");
 
             DocumentReference shiftDocRef = await shiftsCollection.AddAsync(shift);
 
             CollectionReference documentsCollection = shiftDocRef.Collection("dokumenti");
 
-            var tasks = shift.CreatedDocuments.Select(doc => documentsCollection.AddAsync(doc));
+            var tasks = shift.CreatedDocuments.Select(doc =>
+            {
+                doc.Id = null;
+                return documentsCollection.AddAsync(doc);
+            });
             await Task.WhenAll(tasks);
         }
         public async Task RenameDocumentWithSubcollectionsAsync(string collectionName, string oldDocId, string newDocId)
