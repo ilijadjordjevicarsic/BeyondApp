@@ -35,7 +35,7 @@ namespace BeyondApp_windows.ViewModels
         }
         private async Task LoadBookkeepers()
         {
-            foreach (var w in await _workersCacheService.GetWorkersAsync())
+            foreach (var w in await _workersCacheService.GetWorkersAsync("bookkeeper"))
             {
                 Workers.Add(w);
             }

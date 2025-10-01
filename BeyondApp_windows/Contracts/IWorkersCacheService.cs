@@ -9,6 +9,6 @@ namespace BeyondApp_windows.Contracts
 {
     interface IWorkersCacheService
     {
-        Task<List<Worker>> GetWorkersAsync();
+        Task<List<Worker>> GetWorkersAsync(string role=null);
     }
 }

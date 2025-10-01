@@ -30,7 +30,7 @@ namespace BeyondApp_windows.Services
             _fireStoreService = fireStoreService;
             _workersCacheFilePath = Path.Combine(appFolderPath, WorkersCacheFile);
         }
-        public async Task<List<Worker>> GetWorkersAsync()
+        public async Task<List<Worker>> GetWorkersAsync(string role=null)
         {
             if (_memoryCache != null) return _memoryCache;
             if(File.Exists(_workersCacheFilePath)&&File.GetLastWriteTime(_workersCacheFilePath) > DateTime.Now.AddHours(-19))
@@ -39,7 +39,7 @@ namespace BeyondApp_windows.Services
                 _memoryCache = JsonSerializer.Deserialize<List<Worker>>(json);
                 if (_memoryCache != null) return _memoryCache;
             }
-            _memoryCache = await _fireStoreService.GetWorkersAsync();
+            _memoryCache = await _fireStoreService.GetWorkersAsync(role);
             File.WriteAllText(_workersCacheFilePath, JsonSerializer.Serialize(_memoryCache));
             return _memoryCache;
         }

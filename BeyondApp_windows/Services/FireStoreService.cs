@@ -41,9 +41,15 @@ namespace BeyondApp_windows.Services
 
             return shifts;
         }
-        public async Task<List<Worker>> GetWorkersAsync()
+        public async Task<List<Worker>> GetWorkersAsync(string role=null)
         {
-            var snapshot = await db.Collection("workers").GetSnapshotAsync();
+            CollectionReference collection= db.Collection("workers");
+            Query query = collection;
+            if (role!=null)
+            {
+                query = collection.WhereArrayContains("roles",role);
+            }
+            var snapshot = await query.GetSnapshotAsync();
             var workers = snapshot.Documents.Select(doc =>  doc.ConvertTo<Worker>()).ToList();
 
             return workers;
