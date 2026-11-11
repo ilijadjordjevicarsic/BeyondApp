@@ -7,7 +7,9 @@ import {
   TextInput,
   StyleSheet,
   useWindowDimensions,
+  Dimensions,
 } from "react-native";
+import { boje } from "../constants/theme";
 
 // Modal whose size does NOT change when the keyboard opens.
 //
@@ -22,11 +24,16 @@ const FiksniModal = ({
   visible,
   onRequestClose,
   onBackdropPress,
-  pozadina = "rgba(0, 0, 0, 0.4)",
+  pozadina = boje.zatamnjenje,
   animationType = "fade",
   children,
 }) => {
   const { width, height } = useWindowDimensions();
+  // The dark backdrop covers the whole physical screen, including the area
+  // behind the system navigation bar (the window can be smaller than that)
+  const ekran = Dimensions.get("screen");
+  const sirinaPozadine = Math.max(width, ekran.width);
+  const visinaPozadine = Math.max(height, ekran.height);
   const [pomeraj, setPomeraj] = useState(0);
   const pomerajRef = useRef(0);
 
@@ -70,12 +77,17 @@ const FiksniModal = ({
       transparent={true}
       animationType={animationType}
       statusBarTranslucent={true}
+      navigationBarTranslucent={true}
       onRequestClose={onRequestClose ?? (() => {})}
     >
       <View
         style={[
           styles.okvir,
-          { width, height, backgroundColor: pozadina },
+          {
+            width: sirinaPozadine,
+            height: visinaPozadine,
+            backgroundColor: pozadina,
+          },
         ]}
       >
         <Pressable

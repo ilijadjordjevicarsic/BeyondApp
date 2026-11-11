@@ -148,12 +148,15 @@ export async function dodajZavrsenTask(zavrsen, id, kreiranoMs) {
         procesi_u_grupi: procesiUGrupi,
         trajanje_grupe_sekundi: zavrsen.trajanjeSekundi ?? 0, // net, without pauses
         pauza_sekundi: zavrsen.pauzaSekundi ?? 0, // pauses taken during the task
+        nacin_unosa: zavrsen.nacinUnosa ?? "kolicina",
         trajanje_sekundi: p.udeoSekundi ?? 0,
         normativ: p.normativ ?? 0,
         merna_jedinica: p.mernaJedinica ?? "kom",
       };
       if (p.efikasnost !== null && p.efikasnost !== undefined)
         podaci.efikasnost_procenat = p.efikasnost;
+      // Čišćenje etc.: which area was cleaned (kolicina is 0)
+      if (zavrsen.prostor) podaci.prostor = String(zavrsen.prostor);
       // One fixed id per process: "<queue id>-0", "<queue id>-1", ...
       return [
         dokument(["reports", mesec, "tasks"], id ? `${id}-${i}` : undefined),

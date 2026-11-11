@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { View, FlatList, TextInput, Pressable, StyleSheet } from "react-native";
 import Task from "./task";
 import { DefaultText } from "./text";
-import { Colors } from "../constants/colors";
+import { boje, font, radijus, razmak, visina } from "../constants/theme";
 
 // Lowercase and strip Serbian diacritics so "cisc" finds "Čišćenje"
 const normalizuj = (tekst) =>
@@ -14,8 +14,11 @@ const normalizuj = (tekst) =>
     .replace(/đ/g, "dj");
 
 // Searchable one-column product list.
-// props: items, osoba, callback
-const TaskLista = ({ items, osoba, callback }) => {
+// Everything scrolls together: `zaglavlje` (whatever the screen puts above,
+// e.g. paused tasks and tabs) and the search field are part of the list, so
+// nothing stays fixed and takes room on a landscape tablet.
+// props: items, osoba, callback, zaglavlje, dnoPadding
+const TaskLista = ({ items, osoba, callback, zaglavlje, dnoPadding = 0 }) => {
   const [pretraga, setPretraga] = useState("");
 
   const sortirani = useMemo(
@@ -29,30 +32,40 @@ const TaskLista = ({ items, osoba, callback }) => {
     return sortirani.filter((item) => normalizuj(item.ime).includes(p));
   }, [sortirani, pretraga]);
 
-  return (
-    <View style={styles.container}>
+  // An element (not a component), so the search field keeps focus while typing
+  const zaglavljeListe = (
+    <View>
+      {zaglavlje}
       <View style={styles.pretragaView}>
         <TextInput
           style={styles.pretraga}
           value={pretraga}
           onChangeText={setPretraga}
-          placeholder="Pretraga..."
-          placeholderTextColor="grey"
+          placeholder="Pretraga proizvoda..."
+          placeholderTextColor={boje.tekstSporedni}
           autoCorrect={false}
         />
         {pretraga.length > 0 && (
           <Pressable style={styles.obrisiBtn} onPress={() => setPretraga("")}>
-            <DefaultText style={styles.obrisiTxt}>X</DefaultText>
+            <DefaultText style={styles.obrisiTxt}>✕</DefaultText>
           </Pressable>
         )}
       </View>
+    </View>
+  );
 
+  return (
+    <View style={styles.container}>
       <FlatList
         style={{ flex: 1 }}
         data={prikazani}
         keyExtractor={(item) => String(item.id)}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 20 }}
+        ListHeaderComponent={zaglavljeListe}
+        contentContainerStyle={{
+          paddingTop: razmak.xl,
+          paddingBottom: razmak.xl + dnoPadding,
+        }}
         renderItem={({ item }) => (
           <Task
             ime={item.ime}
@@ -76,40 +89,41 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: "100%",
-    paddingHorizontal: 10,
   },
   pretragaView: {
     justifyContent: "center",
-    marginBottom: 12,
+    marginBottom: razmak.l,
   },
   pretraga: {
-    height: 55,
-    backgroundColor: "white",
+    height: visina.unos,
+    backgroundColor: boje.povrsina,
     borderWidth: 1,
-    borderColor: Colors.darkBlue,
-    borderRadius: 15,
-    paddingHorizontal: 20,
-    paddingRight: 60,
-    fontSize: 20,
-    color: "black",
+    borderColor: boje.ivicaJaka,
+    borderRadius: radijus.m,
+    paddingHorizontal: razmak.xl,
+    paddingRight: 80,
+    fontSize: font.veliki,
+    color: boje.tekst,
   },
   obrisiBtn: {
     position: "absolute",
-    right: 10,
-    backgroundColor: Colors.darkRed,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    right: razmak.s,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: boje.onemoguceno,
+    alignItems: "center",
+    justifyContent: "center",
   },
   obrisiTxt: {
-    color: "white",
-    fontSize: 18,
-    fontWeight: "bold",
+    color: boje.navy,
+    fontSize: font.veliki,
+    fontWeight: "700",
   },
   nemaRezultata: {
-    fontSize: 20,
+    fontSize: font.podnaslov,
     textAlign: "center",
-    marginTop: 40,
-    color: "grey",
+    marginTop: razmak.xxxl,
+    color: boje.tekstSporedni,
   },
 });

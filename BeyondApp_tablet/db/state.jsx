@@ -19,6 +19,8 @@ export const ACTIONS = {
   UCITAJ_STANJE: "ucitaj_stanje",
   PAUZA_START: "pauza_start",
   PAUZA_END: "pauza_end",
+  TASK_PAUZA: "task_pauza",
+  TASK_NASTAVI: "task_nastavi",
 };
 
 const StateContext = createContext();
@@ -32,7 +34,7 @@ export const napraviZavrsenuSmenu = (state, opcije) => {
   const pregled = pregledSmene(
     radnik,
     (state.zavrseniTaskovi || []).filter((t) => t.radnikId == opcije.id),
-    state.trenutniTaskovi.find((t) => t.radnikId == opcije.id),
+    state.trenutniTaskovi.filter((t) => t.radnikId == opcije.id),
     sada.getTime(),
   );
   let osoba = {
@@ -59,7 +61,11 @@ export const napraviZavrsenuSmenu = (state, opcije) => {
     osoba = {
       ...osoba,
       zavrsna_lokacija: opcije.zavrsna_lokacija,
-      pocetna_lokacija: state.trenutniRadnik?.pocetna_lokacija,
+      pocetna_lokacija:
+        radnik.pocetna_lokacija ??
+        (state.trenutniRadnik?.id == opcije.id
+          ? state.trenutniRadnik?.pocetna_lokacija
+          : undefined),
       komercijalista: true,
     };
   return osoba;
@@ -85,6 +91,11 @@ export const reducer = (state, action) => {
             ime: osoba.ime,
             pocetak: h + ":" + m + ":" + s,
             pocetakMs: d.getTime(),
+            // Kept with the worker (not only on trenutniRadnik), so it isn't
+            // lost when another commercial worker logs in on the same tablet
+            ...(action.komercijalista
+              ? { pocetna_lokacija: action.pocetna_lokacija }
+              : {}),
           },
         ],
       };
@@ -117,16 +128,22 @@ export const reducer = (state, action) => {
       return tempState;
     }
     case ACTIONS.TASK_START: {
-      // One running task per worker; it can contain several processes that
-      // are done at the same time (they share one timer).
-      if (state.trenutniTaskovi.some((t) => t.radnikId === action.radnikId))
+      // Only ONE active task per worker (a task can contain several processes
+      // done at the same time, sharing one timer). Paused tasks don't count:
+      // a task can be paused (TASK_PAUZA) to start a new one.
+      if (
+        state.trenutniTaskovi.some(
+          (t) => t.radnikId === action.radnikId && !t.rucnoPauziran,
+        )
+      )
         return state;
       const sada = new Date();
       const procesi = action.procesi.map((p) => ({
         id: String(p.id),
         ime: p.ime,
         normativ: Number(p.normativ) || 0,
-        mernaJedinica: p.mernaJedinica || "kom",
+        // Process unit, else the product unit, else pieces
+        mernaJedinica: p.mernaJedinica || action.mernaJedinica || "kom",
       }));
       return {
         ...state,
@@ -138,6 +155,8 @@ export const reducer = (state, action) => {
             radnikIme: action.radnikIme,
             sirovinaIme: action.sirovinaIme,
             kgPoKomadu: Number(action.kgPoKomadu) || 0,
+            // "prostor": only time + which area (no quantity), e.g. Čišćenje
+            nacinUnosa: action.nacinUnosa || "kolicina",
             procesi: procesi,
             // Kept for the screens that show a single id/name
             taskId: procesi[0].id,
@@ -261,7 +280,8 @@ export const reducer = (state, action) => {
             : r,
         ),
         trenutniTaskovi: state.trenutniTaskovi.map((t) =>
-          t.radnikId == action.id && t.pauzaOdMs
+          // Tasks paused by hand stay paused after the worker's break
+          t.radnikId == action.id && t.pauzaOdMs && !t.rucnoPauziran
             ? {
                 ...t,
                 pauzeMs: (t.pauzeMs || 0) + (ms - t.pauzaOdMs),
@@ -269,6 +289,46 @@ export const reducer = (state, action) => {
               }
             : t,
         ),
+      };
+    }
+    case ACTIONS.TASK_PAUZA: {
+      // Pause one task by hand: its timer stops, a new task can be started
+      const sada = Date.now();
+      return {
+        ...state,
+        trenutniTaskovi: state.trenutniTaskovi.map((t) =>
+          t.grupaId === action.grupaId && !t.rucnoPauziran
+            ? { ...t, rucnoPauziran: true, pauzaOdMs: t.pauzaOdMs ?? sada }
+            : t,
+        ),
+      };
+    }
+    case ACTIONS.TASK_NASTAVI: {
+      // Continue a paused task. Only one task can be active, so the worker's
+      // other active task (if any) is paused at the same moment.
+      const sada = Date.now();
+      const radnikNaPauzi = state.radnici.find(
+        (r) => r.id == action.radnikId,
+      )?.pauza;
+      return {
+        ...state,
+        trenutniTaskovi: state.trenutniTaskovi.map((t) => {
+          if (t.radnikId != action.radnikId) return t;
+          if (t.grupaId === action.grupaId) {
+            // Worker still on a break: the timer continues when the break ends
+            if (radnikNaPauzi) return { ...t, rucnoPauziran: false };
+            return {
+              ...t,
+              rucnoPauziran: false,
+              pauzeMs:
+                (t.pauzeMs || 0) + (t.pauzaOdMs ? sada - t.pauzaOdMs : 0),
+              pauzaOdMs: null,
+            };
+          }
+          if (!t.rucnoPauziran)
+            return { ...t, rucnoPauziran: true, pauzaOdMs: t.pauzaOdMs ?? sada };
+          return t;
+        }),
       };
     }
     case ACTIONS.UCITAJ_STANJE: {

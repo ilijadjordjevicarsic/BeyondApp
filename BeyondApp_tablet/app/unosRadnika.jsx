@@ -5,10 +5,13 @@ import {
   FlatList,
   TextInput,
   Keyboard,
-  useWindowDimensions,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FiksniModal from "../components/fiksniModal";
-import { Colors } from "../constants/colors";
+import PotvrdaModal, {
+  styles as potvrdaStyles,
+} from "../components/potvrdaModal";
+import Dugme, { RedDugmica } from "../components/dugme";
 // import { fetchRadnici } from "../db/backend";
 import radnici from "../db/radnici";
 import { router } from "expo-router";
@@ -17,10 +20,12 @@ import { ACTIONS } from "../db/state";
 import { useState, useEffect } from "react";
 import { DefaultText } from "../components/text";
 import useLocation, { procitajAdresuSigurno } from "../hooks/useLocation";
+import { boje, font, radijus, razmak, senka, visina } from "../constants/theme";
 
 const UnosRadnika = () => {
   const { state, dispatch } = useStateContext();
   const { latitude, longitude, errorMessage, getUserLocation } = useLocation();
+  const insets = useSafeAreaInsets();
 
   async function unesi(id, komercijalista = false) {
     let osoba = radnici.find((doc) => doc.id == id);
@@ -37,13 +42,11 @@ const UnosRadnika = () => {
       id: id,
       komercijalista: osoba.komercijalista,
     };
-    console.warn("Ovde smo na pocetku");
     if (komercijalista) {
       action = {
         ...action,
         pocetna_lokacija: await procitajAdresuSigurno(getUserLocation),
       };
-      console.warn("Poceto radno vreme za komercijalistu");
     }
 
     await dispatch(action);
@@ -56,12 +59,6 @@ const UnosRadnika = () => {
   const [numColumns, setNumColumns] = useState(3);
 
   const [pocetniIdRadnika, setPocetniIdRadnika] = useState("");
-
-  // Popup size is based on the screen (FiksniModal keeps it fixed and slides
-  // it up when the keyboard opens)
-  const { width: screenW, height: screenH } = useWindowDimensions();
-  const modalH = screenH;
-  const modalW = Math.min(modalH * 1.5, screenW);
 
   const zatvoriModal = () => {
     Keyboard.dismiss();
@@ -81,9 +78,18 @@ const UnosRadnika = () => {
       if (pocetniIdRadnika == "3") {
         return item.komercijalista == true;
       }
-      return item.id.startsWith(pocetniIdRadnika) && item.flagI == true;
+      // Niš: production workers only (commercial workers log in via Teren)
+      return (
+        item.id.startsWith(pocetniIdRadnika) &&
+        item.flagI == true &&
+        !item.komercijalista
+      );
     })
     .filter((item) => {
+      // Teren: commercial workers are ALWAYS listed (also while on shift), so
+      // they can log back in. The list doesn't show who is on shift; that is
+      // only shown to the person after logging in.
+      if (pocetniIdRadnika == "3") return true;
       let b = state.radnici.find((radnik) => radnik.id == item.id);
       if (!b) return true;
     });
@@ -91,22 +97,81 @@ const UnosRadnika = () => {
     setNumColumns(filteredRadnici.length % 3 === 0 ? 3 : 2);
   }, [, filteredRadnici, modalVisible]);
 
+  // Continue a shift that's already running (no new RV_START)
+  const nastaviSmenu = () => {
+    const naSmeni = state.radnici.find((r) => r.id == trenutnaOsoba.id);
+    const izBaze = radnici.find((r) => r.id == trenutnaOsoba.id);
+    dispatch({
+      type: ACTIONS.ENTER_TASK,
+      trenutniRadnik: {
+        ...izBaze,
+        ...naSmeni,
+        pocetna_lokacija:
+          naSmeni?.pocetna_lokacija ??
+          (state.trenutniRadnik?.id == trenutnaOsoba.id
+            ? state.trenutniRadnik.pocetna_lokacija
+            : undefined),
+      },
+    });
+    zatvoriModal();
+    router.dismissAll();
+    router.replace("/komercijalistaPage");
+  };
+
+  const prijava = () => {
+    // Already on shift: log back in to the running shift (time keeps going)
+    if (state.radnici.some((r) => r.id == trenutnaOsoba.id)) {
+      if (password == trenutnaOsoba.password) nastaviSmenu();
+      else setWrongPass(true);
+      return;
+    }
+    // TODO: ODKOMENTARISTATI OVO ZA VERIFIKACIJU SIFRE
+    if (password == trenutnaOsoba.password) {
+      router.dismissAll();
+      router.replace("/komercijalistaPage");
+      unesi(trenutnaOsoba.id, true).then(() => {
+        //TODO: Dodati da se ubaci lokacija kada se zapocne RV
+      });
+      zatvoriModal();
+    }
+    // TODO: I OVO
+    else {
+      setWrongPass(true);
+    }
+  };
+
   return (
-    <View id="sveobuhvatniContainer" style={{ flex: 1 }}>
+    <View id="sveobuhvatniContainer" style={styles.container}>
       <FlatList
         id="sviRadnici"
         key={numColumns}
         data={filteredRadnici}
         keyExtractor={(item) => item.id.toString()}
         numColumns={numColumns} // number of items per row
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          {
+            paddingLeft: razmak.xl + insets.left,
+            paddingRight: razmak.xl + insets.right,
+            paddingBottom: razmak.xl + insets.bottom,
+          },
+        ]}
+        columnWrapperStyle={styles.kolona}
+        ListEmptyComponent={
+          <DefaultText style={styles.prazno}>
+            Svi radnici su već na smeni.
+          </DefaultText>
+        }
         renderItem={({ item }) => (
           <Pressable
             id="pojedinacniRadnik"
-            style={[styles.radnik, { backgroundColor: item.pozadina }]}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.radnik,
+              item.pozadina ? { backgroundColor: item.pozadina } : null,
+              pressed && styles.radnikPritisnut,
+            ]}
             onPress={() => {
-              // router.push("/odabir", { id: `${item.id}` });
-              // unesi(item.id).then(router.push("/"));
               setTrenutnaOsoba({
                 ime: item.ime,
                 id: item.id,
@@ -121,111 +186,66 @@ const UnosRadnika = () => {
           </Pressable>
         )}
       />
-      <FiksniModal
-        visible={modalVisible}
-        pozadina="transparent"
-        onRequestClose={zatvoriModal}
-        onBackdropPress={zatvoriModal}
-      >
-          <View id="unutarModala" style={{ width: modalW, height: modalH }}>
-              {(pocetniIdRadnika == "3" && (
-                <View id="modalContainer" style={styles.modal}>
-                  <View id="modalText" style={styles.modalTextView}>
-                    <DefaultText style={styles.modalTextTitle}>
-                      {trenutnaOsoba.ime}
-                    </DefaultText>
-                    <TextInput
-                      style={styles.input}
-                      value={password}
-                      onChangeText={(text) => {
-                        setPassword(text);
-                      }}
-                      keyboardType="default"
-                      textContentType="password"
-                      secureTextEntry={true}
-                    ></TextInput>
-                    {wrongPass && (
-                      <DefaultText style={styles.wrongPasswordTxt}>
-                        Pogresna lozinka!
-                      </DefaultText>
-                    )}
-                  </View>
-                  <View id="modalDugmici" style={styles.modalBtnView}>
-                    <Pressable
-                      onPress={() => {
-                        // TODO: ODKOMENTARISTATI OVO ZA VERIFIKACIJU SIFRE
-                        if (password == trenutnaOsoba.password) {
-                          router.dismissAll();
-                          router.replace("/komercijalistaPage");
-                          unesi(trenutnaOsoba.id, true).then(() => {
-                            //TODO: Dodati da se ubaci lokacija kada se zapocne RV
-                          });
-                          zatvoriModal();
-                        }
-                        // TODO: I OVO
-                        else {
-                          setWrongPass(true);
-                        }
-                      }}
-                      style={[
-                        styles.modalBtn,
-                        {
-                          backgroundColor: Colors.lightGreen,
-                          borderColor: Colors.darkGreen,
-                        },
-                      ]}
-                    >
-                      <DefaultText style={styles.modalBtnText}>
-                        Uloguj se
-                      </DefaultText>
-                    </Pressable>
-                  </View>
-                </View>
-              )) || (
-                <View id="modalContainer" style={styles.modal}>
-                  <View id="modalText" style={styles.modalTextView}>
-                    <DefaultText style={styles.modalText}>
-                      Jeste li sigurni da želite da započnete radno vreme za:
-                    </DefaultText>
-                    <DefaultText style={styles.modalTextTitle}>
-                      {trenutnaOsoba.ime}?
-                    </DefaultText>
-                  </View>
-                  <View id="modalDugmici" style={styles.modalBtnView}>
-                    <Pressable
-                      onPress={() => {
-                        setModalVisible(false);
-                        unesi(trenutnaOsoba.id).then(() => router.back());
-                      }}
-                      style={[
-                        styles.modalBtn,
-                        {
-                          backgroundColor: Colors.lightRed,
-                          borderColor: Colors.darkRed,
-                        },
-                      ]}
-                    >
-                      <DefaultText style={styles.modalBtnText}>Da</DefaultText>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => {
-                        setModalVisible(false);
-                      }}
-                      style={[
-                        styles.modalBtn,
-                        {
-                          backgroundColor: Colors.lightGreen,
-                          borderColor: Colors.darkBlue,
-                        },
-                      ]}
-                    >
-                      <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
+
+      {pocetniIdRadnika == "3" ? (
+        // Commercial workers log in with a password
+        <FiksniModal
+          visible={modalVisible}
+          onRequestClose={zatvoriModal}
+          onBackdropPress={zatvoriModal}
+        >
+          <View style={potvrdaStyles.kutija}>
+            <DefaultText style={potvrdaStyles.ime}>
+              {trenutnaOsoba.ime}
+            </DefaultText>
+            <DefaultText style={styles.lozinkaLabel}>Unesite lozinku</DefaultText>
+            <TextInput
+              style={[styles.input, wrongPass && styles.inputGreska]}
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                setWrongPass(false);
+              }}
+              onSubmitEditing={prijava}
+              keyboardType="default"
+              textContentType="password"
+              secureTextEntry={true}
+            />
+            {wrongPass && (
+              <DefaultText style={styles.wrongPasswordTxt}>
+                Pogrešna lozinka!
+              </DefaultText>
+            )}
+            <RedDugmica style={potvrdaStyles.dugmici}>
+              <Dugme
+                naslov="Uloguj se"
+                varijanta="potvrdi"
+                veliko
+                onPress={prijava}
+                style={potvrdaStyles.dugme}
+              />
+              <Dugme
+                naslov="Odustani"
+                varijanta="sekundarna"
+                veliko
+                onPress={zatvoriModal}
+                style={potvrdaStyles.dugme}
+              />
+            </RedDugmica>
           </View>
-      </FiksniModal>
+        </FiksniModal>
+      ) : (
+        <PotvrdaModal
+          visible={modalVisible}
+          pitanje="Jeste li sigurni da želite da započnete radno vreme za:"
+          ime={`${trenutnaOsoba.ime ?? ""}?`}
+          onDa={() => {
+            setModalVisible(false);
+            unesi(trenutnaOsoba.id).then(() => router.back());
+          }}
+          onNe={() => setModalVisible(false)}
+        />
+      )}
     </View>
   );
 };
@@ -233,100 +253,73 @@ const UnosRadnika = () => {
 export default UnosRadnika;
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: boje.pozadina,
+  },
   list: {
-    // flex: 1,
-    padding: 20,
-    backgroundColor: "white",
+    paddingTop: razmak.xl,
+    gap: razmak.l,
+  },
+  kolona: {
+    gap: razmak.l,
   },
   radnik: {
-    margin: 15,
-    paddingHorizontal: 40,
-
     flex: 1,
-    aspectRatio: 1.5,
+    minHeight: 130,
+    maxWidth: "50%",
+    paddingHorizontal: razmak.xl,
     alignItems: "center",
     justifyContent: "center",
-    flexWrap: "no-wrap",
-    alignContent: "center",
-    maxWidth: "50%",
-    borderRadius: 30,
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.m,
     borderWidth: 1,
-    borderColor: Colors.darkBlue,
-    backgroundColor: Colors.lightBlue,
+    borderColor: boje.ivica,
+    ...senka,
+  },
+  radnikPritisnut: {
+    backgroundColor: boje.plavaSvetla,
+    borderColor: boje.plava,
   },
   radnikText: {
-    fontSize: 30,
-    fontWeight: 400,
+    fontSize: font.podnaslov + 2,
+    fontWeight: "600",
     textAlign: "center",
-    color: Colors.darkBlue,
+    color: boje.navy,
   },
-  modal: {
-    flex: 1,
-    paddingTop: 60,
-    paddingBottom: 30,
-    paddingHorizontal: 25,
-    width: "100%", // size comes from the fixed frame around it
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: Colors.darkBlue,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalTextView: {
-    flex: 3,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  modalText: {
-    fontSize: 30,
+  prazno: {
+    fontSize: font.podnaslov,
+    color: boje.tekstSporedni,
     textAlign: "center",
+    marginTop: razmak.xxxl,
   },
-  modalTextTitle: {
-    fontSize: 40,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  modalBtnView: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-evenly",
-    marginTop: 10,
-  },
-  modalBtn: {
-    // padding: 20,
-    aspectRatio: 3,
-    justifyContent: "center",
-    alignItems: "center",
-    marginHorizontal: 15,
-    borderRadius: 15,
-    borderWidth: 1,
-  },
-  modalBtnText: {
-    fontSize: 20,
-    fontWeight: "500",
+  lozinkaLabel: {
+    fontSize: font.telo,
+    color: boje.tekstSporedni,
+    marginTop: razmak.xl,
   },
   input: {
-    padding: 10,
-    marginTop: 25,
-    backgroundColor: Colors.white,
+    marginTop: razmak.s,
+    width: 440,
+    height: visina.unos,
+    paddingVertical: 0,
+    paddingHorizontal: razmak.l,
+    backgroundColor: boje.povrsina,
     borderWidth: 1,
-    borderColor: Colors.darkBlue,
-    borderRadius: 20,
-    width: 300,
-    height: 50,
-    justifyContent: "center",
-    alignItems: "center",
-    alignContent: "center",
-    textAlignVertical: "center",
+    borderColor: boje.ivicaJaka,
+    borderRadius: radijus.m,
     textAlign: "center",
-    fontSize: 23,
+    textAlignVertical: "center",
+    fontSize: font.veliki + 2,
+    color: boje.tekst,
+  },
+  inputGreska: {
+    borderColor: boje.crvena,
   },
   wrongPasswordTxt: {
-    color: Colors.lightRed,
-    fontSize: 23,
-    fontWeight: 600,
-    margin: 10,
+    color: boje.crvena,
+    fontSize: font.veliki,
+    fontWeight: "700",
+    marginTop: razmak.m,
   },
 });

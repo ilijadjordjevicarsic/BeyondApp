@@ -1,13 +1,13 @@
 import { Stack } from "expo-router";
 import { View } from "react-native";
 import { useState } from "react";
+import { StatusBar } from "expo-status-bar";
 import StateManager from "../db/state";
 import ObnovaRute from "../components/obnovaRute";
 import NaCekanju from "../components/naCekanju";
 import ZastitaOdGreske from "../components/zastitaOdGreske";
 import { useFonts } from "expo-font";
-import { fonts } from "../constants/fonts";
-import { Colors } from "../constants/colors";
+import { boje, font } from "../constants/theme";
 const RootLayout = () => {
   // Changing the key rebuilds the state + navigation from scratch (after
   // "Resetuj stanje aplikacije" on the error screen)
@@ -27,11 +27,20 @@ const RootLayout = () => {
     <ZastitaOdGreske onReset={() => setKljucStanja((k) => k + 1)}>
     <StateManager key={kljucStanja}>
       <View style={{ flex: 1 }}>
+      {/* Light headers/backgrounds everywhere: dark status bar icons */}
+      <StatusBar style="dark" />
       <Stack
+        // Same header everywhere: sky bar with a dark title and back arrow
         screenOptions={{
+          headerStyle: { backgroundColor: boje.nebo },
+          headerTintColor: boje.naZaglavlju,
+          headerTitleAlign: "center",
           headerTitleStyle: {
-            fontFamily: fonts.defaultFont,
+            fontFamily: "Quicksand-Bold",
+            fontSize: font.podnaslov - 2,
+            color: boje.naZaglavlju,
           },
+          contentStyle: { backgroundColor: boje.pozadina },
         }}
       >
         <Stack.Screen
@@ -53,10 +62,6 @@ const RootLayout = () => {
           options={{
             headerTitle: "Transport",
             headerTitleAlign: "center",
-            headerStyle: {
-              backgroundColor: Colors.darkBlue,
-            },
-            headerTitleStyle: { color: Colors.white },
             // headerBackVisible: false,
             // headerBackButtonMenuEnabled: true,
           }}
@@ -66,10 +71,6 @@ const RootLayout = () => {
           options={{
             headerTitle: "Komercijalne aktivnosti",
             headerTitleAlign: "center",
-            headerStyle: {
-              backgroundColor: Colors.darkRed,
-            },
-            headerTitleStyle: { color: Colors.white },
             // headerBackVisible: false,
             // headerBackButtonMenuEnabled: true,
           }}

@@ -1,5 +1,6 @@
 import { View, Pressable, StyleSheet, TextInput, Keyboard } from "react-native";
-import { Colors } from "../constants/colors";
+import { boje, font, radijus, razmak, senka, visina } from "../constants/theme";
+import Dugme from "./dugme";
 import { useEffect, useRef, useState } from "react";
 import { DefaultText } from "./text";
 import FiksniModal from "./fiksniModal";
@@ -12,7 +13,7 @@ import {
   netoMs,
 } from "../db/izvestaj";
 
-const VISINA_KONTROLE = 64; // - / input / + all have the same height
+const VISINA_KONTROLE = 72; // - / input / + all have the same height (big for older users)
 
 // Keep digits only and drop leading zeros ("05" -> "5"), but allow "" while typing
 const ocistiKolicinu = (tekst) =>
@@ -26,6 +27,11 @@ const ZapocetTask = (props) => {
   const [kolicinaTekst, setKolicinaTekst] = useState("0");
   const [willBypassZero, setWillBypassZero] = useState(false);
   const [isZero, setIsZero] = useState(false);
+
+  // Čišćenje etc.: no quantity, only time + which area was done
+  const unosProstora = props.trenutniTask.nacinUnosa === "prostor";
+  const [prostor, setProstor] = useState("");
+  const [greskaProstor, setGreskaProstor] = useState(false);
 
   const kolicina = parseInt(kolicinaTekst, 10) || 0;
 
@@ -41,7 +47,12 @@ const ZapocetTask = (props) => {
   };
 
   const zavrsiTask = async () => {
-    const zavrsenTask = napraviZavrsenTask(props.trenutniTask, kolicina);
+    const zavrsenTask = napraviZavrsenTask(
+      props.trenutniTask,
+      unosProstora ? 0 : kolicina,
+      new Date(),
+      unosProstora ? { prostor: prostor.trim() } : {},
+    );
     // Stored on the device first (sent now, or later if there's no internet),
     // only then removed from the running tasks
     await dodajURed("task", zavrsenTask);
@@ -69,15 +80,45 @@ const ZapocetTask = (props) => {
     return () => clearInterval(timer);
   }, []);
 
+  // Paused by hand (Pauziraj) or stopped by the worker's break
+  const pauziran = !!props.trenutniTask.rucnoPauziran;
+  const naPauzi = !!props.trenutniTask.pauzaOdMs;
+  const kompaktno = !!props.kompaktno;
+
+  const pauziraj = () =>
+    dispatch({ type: ACTIONS.TASK_PAUZA, grupaId: props.trenutniTask.grupaId });
+  const nastavi = () =>
+    dispatch({
+      type: ACTIONS.TASK_NASTAVI,
+      grupaId: props.trenutniTask.grupaId,
+      radnikId: props.trenutniTask.radnikId,
+    });
+
   return (
     // Tapping anywhere on the card stops the task, same as the button
     <Pressable
-      style={({ pressed }) => [styles.div, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.div,
+        kompaktno && styles.divKompaktno,
+        pauziran && styles.divPauziran,
+        pressed && styles.divPritisnut,
+      ]}
       onPress={() => setModalVisible(true)}
     >
-      {/* Name takes the remaining width and wraps, so time and button stay visible */}
+      {/* Green stripe = running, yellow = paused */}
+      <View style={[styles.traka, naPauzi && { backgroundColor: boje.pauza }]} />
+
+      {/* Name takes the remaining width and wraps, so time and buttons stay visible */}
       <View style={styles.opis}>
-        <DefaultText style={styles.naslov}>
+        <View style={[styles.oznaka, naPauzi && styles.oznakaPauza]}>
+          <DefaultText
+            style={[styles.oznakaTxt, naPauzi && { color: boje.pauzaTekst }]}
+          >
+            {pauziran ? "PAUZIRAN" : naPauzi ? "PAUZA" : "U TOKU"}
+          </DefaultText>
+        </View>
+        <DefaultText style={[styles.naslov, kompaktno && styles.naslovKompaktno]}>
           {props.trenutniTask.taskIme}
         </DefaultText>
         <DefaultText style={styles.podnaslov}>
@@ -85,33 +126,81 @@ const ZapocetTask = (props) => {
         </DefaultText>
       </View>
       <View style={styles.vreme}>
-        <DefaultText style={styles.naslov}>{elapsed}</DefaultText>
+        <DefaultText
+          style={[
+            styles.tajmer,
+            kompaktno && styles.tajmerKompaktno,
+            naPauzi && { color: boje.tekstSporedni },
+          ]}
+        >
+          {elapsed}
+        </DefaultText>
       </View>
-      <View style={styles.fiksno}>
-        <Pressable style={styles.btn} onPress={() => setModalVisible(true)}>
-          <DefaultText style={styles.btnTxt}> Zaustavi </DefaultText>
-        </Pressable>
+      <View style={[styles.fiksno, styles.dugmici]}>
+        {pauziran ? (
+          <Dugme naslov="Nastavi" varijanta="potvrdi" onPress={nastavi} />
+        ) : (
+          <Dugme naslov="Pauziraj" varijanta="pauza" onPress={pauziraj} />
+        )}
+        <Dugme
+          naslov="Zaustavi"
+          varijanta="opasno"
+          onPress={() => setModalVisible(true)}
+        />
       </View>
 
       <FiksniModal visible={modalVisible} onRequestClose={zatvori}>
         <View style={styles.modal}>
           <View style={styles.naslovIExitBtnView}>
             <DefaultText style={styles.modalTxt}>
-              Unesite količinu u komadima
+              {unosProstora
+                ? "Koji prostor je očišćen?"
+                : "Unesite količinu u komadima"}
             </DefaultText>
-            <Pressable style={styles.xBtnView} onPress={zatvori}>
-              <DefaultText style={styles.xBtnText}>X</DefaultText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Zatvori"
+              style={({ pressed }) => [
+                styles.xBtnView,
+                pressed && { backgroundColor: boje.plavaSvetla },
+              ]}
+              onPress={zatvori}
+            >
+              <DefaultText style={styles.xBtnText}>✕</DefaultText>
             </Pressable>
           </View>
 
+          {unosProstora ? (
+            <View style={styles.prostorOkvir}>
+              <TextInput
+                style={[styles.prostorInput, greskaProstor && styles.prostorInputGreska]}
+                value={prostor}
+                onChangeText={(t) => {
+                  setProstor(t);
+                  setGreskaProstor(false);
+                }}
+                placeholder="npr. proizvodna hala, magacin, toalet..."
+                placeholderTextColor={boje.tekstSporedni}
+              />
+              {greskaProstor && (
+                <DefaultText style={styles.prostorGreska}>
+                  Unesite koji prostor je očišćen.
+                </DefaultText>
+              )}
+            </View>
+          ) : (
+          <>
           <View id="counter" style={styles.brojac}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Smanji"
               onPress={() => {
                 if (kolicina > 0) promeniKolicinu(String(kolicina - 1));
               }}
-              style={[
+              style={({ pressed }) => [
                 styles.counterBtn,
-                { borderTopLeftRadius: 15, borderBottomLeftRadius: 15 },
+                styles.counterLevo,
+                pressed && { backgroundColor: boje.primarnaPritisnuta },
               ]}
             >
               <DefaultText style={styles.counterTxt}>−</DefaultText>
@@ -120,21 +209,24 @@ const ZapocetTask = (props) => {
               style={styles.input}
               value={kolicinaTekst}
               onChangeText={(t) => promeniKolicinu(ocistiKolicinu(t))}
-              // Empty field becomes 0 only once you're done typing
+              // Empty field becomes 0 only once typing is done
               onBlur={() => {
                 if (kolicinaTekst === "") setKolicinaTekst("0");
               }}
               placeholder="0"
-              placeholderTextColor="grey"
+              placeholderTextColor={boje.tekstSporedni}
               keyboardType="number-pad"
               selectTextOnFocus={true}
               maxLength={6}
             />
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Povećaj"
               onPress={() => promeniKolicinu(String(kolicina + 1))}
-              style={[
+              style={({ pressed }) => [
                 styles.counterBtn,
-                { borderTopRightRadius: 15, borderBottomRightRadius: 15 },
+                styles.counterDesno,
+                pressed && { backgroundColor: boje.primarnaPritisnuta },
               ]}
             >
               <DefaultText style={styles.counterTxt}>+</DefaultText>
@@ -142,29 +234,43 @@ const ZapocetTask = (props) => {
           </View>
 
           {isZero && (
-            <View style={styles.safetyNetView}>
-              <DefaultText style={styles.safetyNetTxt}>
-                Da li ste sigurni da želite da unesete količinu 0?
-              </DefaultText>
-              <Pressable
-                onPress={() => setWillBypassZero(!willBypassZero)}
-                style={[
-                  styles.safetyNetBtn,
-                  !willBypassZero && {
-                    backgroundColor: "lightgray",
-                    borderColor: "grey",
-                  },
-                ]}
+            // The whole row is tappable (bigger target than the checkbox)
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: willBypassZero }}
+              onPress={() => setWillBypassZero(!willBypassZero)}
+              style={styles.safetyNetView}
+            >
+              <View
+                style={[styles.safetyNetBtn, willBypassZero && styles.safetyNetBtnDa]}
               >
                 {willBypassZero && (
                   <DefaultText style={styles.tick}>✓</DefaultText>
                 )}
-              </Pressable>
-            </View>
+              </View>
+              <DefaultText style={styles.safetyNetTxt}>
+                Da li ste sigurni da želite da unesete količinu 0?
+              </DefaultText>
+            </Pressable>
+          )}
+          </>
           )}
 
-          <Pressable
+          <Dugme
+            naslov="Završi proces"
+            varijanta="potvrdi"
+            veliko
             onPress={() => {
+              if (unosProstora) {
+                // Only time + area: the area is required
+                if (!prostor.trim()) {
+                  setGreskaProstor(true);
+                  return;
+                }
+                zatvori();
+                zavrsiTask();
+                return;
+              }
               if (kolicina != 0) {
                 zatvori();
                 zavrsiTask();
@@ -175,15 +281,8 @@ const ZapocetTask = (props) => {
                 zavrsiTask();
               }
             }}
-            style={({ pressed }) => [
-              styles.closeBtn,
-              pressed
-                ? { backgroundColor: Colors.darkGreen }
-                : { backgroundColor: Colors.lightGreen },
-            ]}
-          >
-            <DefaultText style={styles.closeBtnTxt}>Završi proces</DefaultText>
-          </Pressable>
+            style={styles.closeBtn}
+          />
         </View>
       </FiksniModal>
     </Pressable>
@@ -193,81 +292,136 @@ export default ZapocetTask;
 
 const styles = StyleSheet.create({
   div: {
-    flex: 1,
-    padding: 20,
-    backgroundColor: Colors.lightRed,
     width: "100%",
-    marginVertical: 10,
+    minHeight: 112,
+    marginBottom: razmak.m,
+    paddingVertical: razmak.l,
+    paddingLeft: razmak.xl + 8,
+    paddingRight: razmak.l,
+    backgroundColor: boje.povrsina,
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    borderRadius: 25,
-    borderWidth: 2,
-    borderColor: Colors.darkRed,
+    borderRadius: radijus.m,
+    borderWidth: 1,
+    borderColor: boje.ivica,
+    overflow: "hidden",
+    ...senka,
+  },
+  divPritisnut: {
+    backgroundColor: boje.plavaSvetla,
+  },
+  divKompaktno: {
+    minHeight: 96,
+    paddingVertical: razmak.m,
+  },
+  divPauziran: {
+    backgroundColor: boje.pauzaSvetla,
+    borderColor: boje.pauzaIvica,
+  },
+  naslovKompaktno: {
+    fontSize: font.veliki + 2,
+  },
+  tajmerKompaktno: {
+    fontSize: font.naslov,
+  },
+  dugmici: {
+    flexDirection: "row",
+    gap: razmak.m,
+  },
+  traka: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 8,
+    backgroundColor: boje.zelena,
   },
   opis: {
     flex: 1,
     flexShrink: 1,
-    marginRight: 20,
+    marginRight: razmak.xl,
+  },
+  oznaka: {
+    alignSelf: "flex-start",
+    backgroundColor: boje.zelenaSvetla,
+    borderRadius: radijus.s,
+    paddingHorizontal: razmak.m,
+    paddingVertical: razmak.xs,
+    marginBottom: razmak.s,
+  },
+  oznakaPauza: {
+    backgroundColor: boje.pauzaSvetla,
+  },
+  oznakaTxt: {
+    fontSize: font.mali,
+    fontWeight: "700",
+    color: boje.zelenaPritisnuta,
+    letterSpacing: 1,
+  },
+  naslov: {
+    fontSize: font.podnaslov,
+    fontWeight: "700",
+    color: boje.navy,
+  },
+  podnaslov: {
+    fontSize: font.telo,
+    color: boje.tekstSporedni,
+    marginTop: razmak.xs,
   },
   vreme: {
     flexShrink: 0,
-    marginRight: 20,
+    marginRight: razmak.xl,
+  },
+  tajmer: {
+    fontSize: font.broj,
+    fontWeight: "700",
+    color: boje.navy,
+    fontVariant: ["tabular-nums"],
   },
   fiksno: {
     flexShrink: 0,
   },
-  naslov: {
-    fontSize: 23,
-    color: Colors.white,
-    fontWeight: 600,
-  },
-  podnaslov: {
-    fontSize: 13,
-    color: Colors.white,
-    fontWeight: 300,
-  },
-  btn: {
-    backgroundColor: Colors.blue,
-    borderWidth: 2,
-    borderColor: Colors.darkBlue,
-    padding: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    height: 50,
-    alignSelf: "center",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  btnTxt: {
-    color: "white",
-    fontSize: 18,
-  },
   // Popup: everything centered
   modal: {
     width: "70%",
-    paddingVertical: 40,
-    paddingHorizontal: 30,
+    maxWidth: 860,
+    paddingVertical: razmak.xxxl,
+    paddingHorizontal: razmak.xxl,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 25,
-    borderWidth: 2,
-    borderColor: Colors.darkBlue,
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.l,
+    ...senka,
   },
   naslovIExitBtnView: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    marginBottom: 30,
+    minHeight: 46,
+    marginBottom: razmak.xxl,
   },
   modalTxt: {
-    fontSize: 22,
-    fontWeight: 600,
-    color: Colors.darkBlue,
+    fontSize: font.naslov,
+    fontWeight: "700",
+    color: boje.navy,
     textAlign: "center",
-    paddingHorizontal: 50,
+    paddingHorizontal: 72,
+  },
+  xBtnView: {
+    position: "absolute",
+    right: 0,
+    width: 46,
+    height: 46,
+    borderRadius: radijus.pill,
+    backgroundColor: boje.pozadina,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  xBtnText: {
+    color: boje.tekstSporedni,
+    fontSize: font.veliki + 2,
+    fontWeight: "700",
   },
   brojac: {
     flexDirection: "row",
@@ -277,88 +431,106 @@ const styles = StyleSheet.create({
   },
   input: {
     height: VISINA_KONTROLE,
-    width: 160,
+    width: 200,
     paddingVertical: 0,
-    paddingHorizontal: 10,
-    backgroundColor: Colors.white,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: Colors.darkBlue,
+    paddingHorizontal: razmak.m,
+    backgroundColor: boje.povrsina,
+    borderTopWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: boje.primarna,
     textAlign: "center",
     textAlignVertical: "center",
     includeFontPadding: false,
-    fontSize: 26,
-    color: "black",
+    fontSize: font.broj,
+    fontFamily: "Quicksand-Bold",
+    color: boje.navy,
   },
   counterBtn: {
-    backgroundColor: Colors.darkBlue,
+    backgroundColor: boje.primarna,
     height: VISINA_KONTROLE,
     width: VISINA_KONTROLE,
-    borderWidth: 1,
-    borderColor: Colors.darkBlue,
     justifyContent: "center",
     alignItems: "center",
   },
+  counterLevo: {
+    borderTopLeftRadius: radijus.m,
+    borderBottomLeftRadius: radijus.m,
+  },
+  counterDesno: {
+    borderTopRightRadius: radijus.m,
+    borderBottomRightRadius: radijus.m,
+  },
   counterTxt: {
-    fontSize: 34,
-    color: Colors.white,
+    fontSize: font.broj,
+    fontWeight: "700",
+    color: boje.bela,
     textAlign: "center",
     textAlignVertical: "center",
     includeFontPadding: false,
   },
-  closeBtn: {
-    backgroundColor: Colors.lightGreen,
-    paddingVertical: 15,
-    paddingHorizontal: 35,
+  prostorOkvir: {
+    alignSelf: "stretch",
+  },
+  prostorInput: {
+    height: visina.unos,
+    backgroundColor: boje.povrsina,
     borderWidth: 1,
-    borderColor: Colors.darkBlue,
-    borderRadius: 10,
-    marginTop: 30,
+    borderColor: boje.ivicaJaka,
+    borderRadius: radijus.m,
+    paddingHorizontal: razmak.l,
+    paddingVertical: 0,
+    fontSize: font.veliki,
+    fontFamily: "Quicksand-Medium",
+    color: boje.tekst,
+  },
+  prostorInputGreska: {
+    borderColor: boje.crvena,
+  },
+  prostorGreska: {
+    color: boje.crvena,
+    fontSize: font.telo,
+    fontWeight: "600",
+    marginTop: razmak.s,
+  },
+  closeBtn: {
+    marginTop: razmak.xxl,
     alignSelf: "center",
-  },
-  closeBtnTxt: {
-    fontSize: 18,
-    fontWeight: 500,
-    textAlign: "center",
-  },
-  xBtnView: {
-    position: "absolute",
-    right: 0,
-    backgroundColor: Colors.darkRed,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  xBtnText: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  safetyNetTxt: {
-    color: "red",
-    textAlign: "center",
-    marginRight: 15,
+    minWidth: "60%",
   },
   safetyNetView: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 20,
+    marginTop: razmak.xl,
+    paddingVertical: razmak.m,
+    paddingHorizontal: razmak.l,
+    borderRadius: radijus.m,
+    backgroundColor: boje.crvenaSvetla,
+  },
+  safetyNetTxt: {
+    color: boje.crvenaPritisnuta,
+    fontSize: font.telo,
+    fontWeight: "600",
+    marginLeft: razmak.m,
+    flexShrink: 1,
   },
   safetyNetBtn: {
-    minWidth: 30,
-    minHeight: 30,
-    padding: 5,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    backgroundColor: Colors.lightGreen,
-    borderColor: Colors.darkGreen,
+    width: 44,
+    height: 44,
+    borderRadius: radijus.s,
+    backgroundColor: boje.povrsina,
+    borderColor: boje.crvena,
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
   },
+  safetyNetBtnDa: {
+    backgroundColor: boje.crvena,
+  },
   tick: {
+    color: boje.bela,
+    fontSize: font.veliki,
+    fontWeight: "700",
     textAlign: "center",
-    textAlignVertical: "center",
   },
 });

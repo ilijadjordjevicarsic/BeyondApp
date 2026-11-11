@@ -40,7 +40,8 @@ export const pocetakUMs = (stavka) => {
  * normativ is units per hour in the process's unit (kom or kg); the quantity
  * is entered in pieces, kg = pieces * kgPoKomadu. No normativ (0) -> null.
  */
-export function napraviZavrsenTask(task, kolicina, kraj = new Date()) {
+// dodatno: extra fields from the stop popup, e.g. { prostor: "Magacin" }
+export function napraviZavrsenTask(task, kolicina, kraj = new Date(), dodatno = {}) {
   // Net work time: pauses taken during the task don't count
   const trajanjeSekundi = Math.max(
     0,
@@ -103,6 +104,8 @@ export function napraviZavrsenTask(task, kolicina, kraj = new Date()) {
     trajanjeSekundi,
     pauzaSekundi,
     kolicina: kol,
+    nacinUnosa: task.nacinUnosa || "kolicina",
+    ...(dodatno.prostor ? { prostor: dodatno.prostor } : {}),
     procesi: rezultat,
   };
 }
@@ -143,9 +146,15 @@ export function pregledSmene(radnik, zavrseni, uToku, sadaMs = Date.now()) {
   }));
   const naPauzi = pauzeSaTrajanjem.reduce((a, p) => a + p.trajanjeSekundi, 0);
 
+  // uToku: the worker's unfinished tasks (one task, or a list: the active one
+  // and the paused ones). Paused time isn't counted (netoMs).
+  const nezavrseni = (Array.isArray(uToku) ? uToku : [uToku]).filter(Boolean);
   const naProcesima =
     zavrseni.reduce((a, z) => a + (z.trajanjeSekundi || 0), 0) +
-    (uToku ? Math.round(netoMs(uToku, sadaMs) / 1000) : 0);
+    nezavrseni.reduce(
+      (a, t) => a + Math.round(netoMs(t, sadaMs) / 1000),
+      0,
+    );
 
   return {
     ukupno,

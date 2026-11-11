@@ -1,7 +1,8 @@
 import { Component } from "react";
 import { View, Pressable, StyleSheet, Alert, ScrollView } from "react-native";
 import { DefaultText } from "./text";
-import { Colors } from "../constants/colors";
+import Dugme from "./dugme";
+import { boje, font, radijus, razmak, senka } from "../constants/theme";
 import { resetujSacuvanoStanje } from "../db/trajno";
 
 // Catches errors while a screen is drawn. Instead of the app closing (and
@@ -58,20 +59,20 @@ export default class ZastitaOdGreske extends Component {
             </DefaultText>
           </ScrollView>
           <View style={styles.dugmici}>
-            <Pressable
-              style={[styles.dugme, styles.ponovo]}
+            <Dugme
+              naslov="Pokušaj ponovo"
+              varijanta="potvrdi"
+              veliko
               onPress={this.pokusajPonovo}
-            >
-              <DefaultText style={styles.dugmeTxt}>Pokušaj ponovo</DefaultText>
-            </Pressable>
-            <Pressable
-              style={[styles.dugme, styles.reset]}
+              style={styles.dugme}
+            />
+            <Dugme
+              naslov="Resetuj stanje aplikacije"
+              varijanta="opasno"
+              veliko
               onPress={this.resetuj}
-            >
-              <DefaultText style={[styles.dugmeTxt, { color: Colors.white }]}>
-                Resetuj stanje aplikacije
-              </DefaultText>
-            </Pressable>
+              style={styles.dugme}
+            />
           </View>
         </View>
       </View>
@@ -82,66 +83,50 @@ export default class ZastitaOdGreske extends Component {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: boje.pozadina,
     justifyContent: "center",
     alignItems: "center",
-    padding: 30,
+    padding: razmak.xxl,
   },
   kutija: {
     width: "70%",
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 30,
-    borderWidth: 2,
-    borderColor: Colors.darkBlue,
-    padding: 35,
+    maxWidth: 900,
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.l,
+    padding: razmak.xxl,
     alignItems: "center",
+    ...senka,
   },
   naslov: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: Colors.darkBlue,
+    fontSize: font.naslov,
+    fontWeight: "700",
+    color: boje.navy,
     textAlign: "center",
   },
   tekst: {
-    fontSize: 18,
+    fontSize: font.telo,
     textAlign: "center",
-    marginTop: 12,
+    marginTop: razmak.m,
   },
   detalji: {
-    maxHeight: 90,
+    maxHeight: 100,
     alignSelf: "stretch",
-    backgroundColor: "white",
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 15,
+    backgroundColor: boje.pozadina,
+    borderRadius: radijus.s,
+    padding: razmak.m,
+    marginTop: razmak.l,
   },
   detaljiTxt: {
-    fontSize: 13,
-    color: "grey",
+    fontSize: font.mali,
+    color: boje.tekstSporedni,
   },
   dugmici: {
     flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 25,
+    alignSelf: "stretch",
+    gap: razmak.l,
+    marginTop: razmak.xl,
   },
   dugme: {
-    paddingVertical: 16,
-    paddingHorizontal: 28,
-    borderRadius: 15,
-    borderWidth: 1,
-    marginHorizontal: 10,
-  },
-  ponovo: {
-    backgroundColor: Colors.lightGreen,
-    borderColor: Colors.darkGreen,
-  },
-  reset: {
-    backgroundColor: Colors.lightRed,
-    borderColor: Colors.darkRed,
-  },
-  dugmeTxt: {
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
+    flex: 1,
   },
 });

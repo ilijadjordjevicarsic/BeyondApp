@@ -9,9 +9,11 @@ import {
 } from "react-native";
 import { DefaultText } from "../components/text";
 import { useState, useEffect } from "react";
-import { Colors } from "../constants/colors";
+import { boje, font, radijus, razmak, senka, visina } from "../constants/theme";
 import komAktLokacije from "../db/komercijalneAktivnostiLocations";
-import Dropdown from "react-native-input-select";
+import PadajuciMeni from "../components/padajuciMeni";
+import Dugme from "../components/dugme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ACTIONS } from "../db/state";
 import { useStateContext } from "../db/state";
 import useLocation, { procitajAdresuSigurno } from "../hooks/useLocation";
@@ -47,6 +49,7 @@ const KomKomAktivnosti = () => {
   const [btnClicked, setBtnClicked] = useState(false);
   const { latitude, longitude, getUserLocation } = useLocation();
   const [slanje, setSlanje] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const zapocni = async () => {
     setZapoceto(true);
@@ -130,130 +133,133 @@ const KomKomAktivnosti = () => {
 
   return (
     <View style={styles.container}>
-      {!zapoceto && (
-        <ScrollView
-          style={{ flex: 1, width: "100%" }}
-          contentContainerStyle={{ paddingBottom: 25 }}
-        >
-          <Dropdown
-            label="Lokacija"
-            placeholder=""
-            labelStyle={styles.label}
-            options={[
-              { label: "Druga lokacija", value: "0" },
-              ...komAktLokacije.map((item) => {
-                let temp = { label: item.ime, value: item.ime };
-                return temp;
-              }),
-            ]}
-            selectedValue={finalnaLokacija}
-            onValueChange={(item) => {
-              setFinalnaLokacija(item);
-              // console.log(item);
-            }}
-            listComponentStyles={styles.dropdownContainerStyle}
-            // isSearchable
-          ></Dropdown>
-          {finalnaLokacija == "0" && (
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          padding: razmak.xl,
+          paddingLeft: razmak.xl + insets.left,
+          paddingRight: razmak.xl + insets.right,
+          paddingBottom: razmak.xxl + insets.bottom,
+        }}
+      >
+        <View style={styles.forma}>
+          {!zapoceto && (
             <>
-              <Text style={styles.label}>Unesite lokaciju</Text>
-              <TextInput
-                style={[
-                  styles.txtInput,
-                  { backgroundColor: Colors.darkRed, color: "white" },
+              <PadajuciMeni
+                label="Lokacija"
+                placeholder="Odaberite lokaciju"
+                options={[
+                  { label: "Druga lokacija", value: "0" },
+                  ...komAktLokacije.map((item) => {
+                    let temp = { label: item.ime, value: item.ime };
+                    return temp;
+                  }),
                 ]}
-                value={drugaLokacija}
-                onChangeText={setDrugaLokacija}
+                selectedValue={finalnaLokacija}
+                onValueChange={(item) => {
+                  setFinalnaLokacija(item);
+                }}
+                // isSearchable
+              />
+              {finalnaLokacija == "0" && (
+                <>
+                  <DefaultText style={styles.label}>Unesite lokaciju</DefaultText>
+                  <TextInput
+                    style={styles.txtInput}
+                    value={drugaLokacija}
+                    onChangeText={setDrugaLokacija}
+                  ></TextInput>
+                </>
+              )}
+              <DefaultText style={styles.label}>
+                Kilometraža na kolima pre početka puta:
+              </DefaultText>
+              <TextInput
+                style={styles.txtInput}
+                value={km ? String(km) : ""}
+                keyboardType="numeric"
+                onChangeText={(value) => setKm(Number(value))}
               ></TextInput>
+              <Dugme
+                naslov="Započni"
+                varijanta="potvrdi"
+                veliko
+                style={styles.btn}
+                onPress={() => {
+                  if (
+                    finalnaLokacija == "" ||
+                    (finalnaLokacija == "0" && drugaLokacija == "")
+                  ) {
+                    Alert.alert("Greška!", "Unesite lokaciju");
+                  } else if (km == "" || Number(km) <= 0)
+                    Alert.alert("Greška!", "Unesite početnu kilometražu");
+                  else zapocni();
+                }}
+              />
             </>
           )}
-          <Text style={styles.label}>
-            Kilometraža na kolima pre početka puta:
-          </Text>
-          <TextInput
-            style={styles.txtInput}
-            value={km ? String(km) : ""}
-            keyboardType="numeric"
-            onChangeText={(value) => setKm(Number(value))}
-          ></TextInput>
-          <Pressable
-            style={styles.startBtn}
-            onPress={() => {
-              if (
-                finalnaLokacija == "" ||
-                (finalnaLokacija == "0" && drugaLokacija == "")
-              ) {
-                Alert.alert("Greška!", "Unesite lokaciju");
-              } else if (km == "" || Number(km) <= 0)
-                Alert.alert("Greška!", "Unesite početnu kilometražu");
-              else zapocni();
-            }}
-          >
-            <DefaultText style={styles.startBtnTxt}>Započni</DefaultText>
-          </Pressable>
-        </ScrollView>
-      )}
-      {zapoceto && (
-        <ScrollView
-          style={{ flex: 1, width: "100%" }}
-          contentContainerStyle={{ paddingBottom: 25 }}
-        >
-          <Text style={[styles.label, { color: Colors.white }]}>
-            Kilometraža na kolima na kraju puta:
-          </Text>
-          <TextInput
-            style={styles.txtInput}
-            value={kmKraj}
-            keyboardType="numeric"
-            onChangeText={setKmKraj}
-          ></TextInput>
-          <Text style={styles.label}>Napomena:</Text>
-          <TextInput
-            style={[
-              styles.txtInput,
-              { height: 160, padding: 25, textAlignVertical: "top" },
-            ]}
-            value={napomena}
-            onChangeText={setNapomena}
-          ></TextInput>
+          {zapoceto && (
+            <>
+              {/* Running activity: status bar instead of a full red screen */}
+              <View style={styles.uToku}>
+                <View style={styles.oznaka}>
+                  <DefaultText style={styles.oznakaTxt}>U TOKU</DefaultText>
+                </View>
+                <DefaultText style={styles.uTokuTxt}>
+                  Aktivnost je započeta. Početna kilometraža: {km} km
+                </DefaultText>
+              </View>
 
-          <Pressable
-            style={[
-              styles.btn,
-              btnClicked && {
-                backgroundColor: "grey",
-                borderColor: "dark grey",
-              },
-            ]}
-            onPress={() => {
-              if (!btnClicked) {
-                if (Number(kmKraj) < Number(km))
-                  Alert.alert(
-                    "Greška",
-                    `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
-                  );
-                else if (Number(kmKraj) <= 0)
-                  Alert.alert("Greška", "Unesite ispravnu završnu kilometražu");
-                else if (!procitanaAdresa)
-                  Alert.alert(
-                    "Pažnja!",
-                    "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
-                  );
-                else {
-                  // Only lock the button when actually sending, not after
-                  // a validation error
-                  setBtnClicked(true);
-                  unesi();
-                }
-              }
-            }}
-          >
-            <Text style={[styles.btnTxt, btnClicked && { color: "dark grey" }]}>
-              Završi
-            </Text>
-          </Pressable>
-        </ScrollView>
-      )}
+              <DefaultText style={styles.label}>
+                Kilometraža na kolima na kraju puta:
+              </DefaultText>
+              <TextInput
+                style={styles.txtInput}
+                value={kmKraj}
+                keyboardType="numeric"
+                onChangeText={setKmKraj}
+              ></TextInput>
+              <DefaultText style={styles.label}>Napomena:</DefaultText>
+              <TextInput
+                style={[styles.txtInput, styles.visok]}
+                value={napomena}
+                onChangeText={setNapomena}
+                multiline={true}
+              ></TextInput>
+
+              <Dugme
+                naslov="Završi"
+                varijanta="opasno"
+                veliko
+                onemoguceno={btnClicked}
+                style={styles.btn}
+                onPress={() => {
+                  if (!btnClicked) {
+                    if (Number(kmKraj) < Number(km))
+                      Alert.alert(
+                        "Greška",
+                        `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
+                      );
+                    else if (Number(kmKraj) <= 0)
+                      Alert.alert("Greška", "Unesite ispravnu završnu kilometražu");
+                    else if (!procitanaAdresa)
+                      Alert.alert(
+                        "Pažnja!",
+                        "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
+                      );
+                    else {
+                      // Only lock the button when actually sending, not after
+                      // a validation error
+                      setBtnClicked(true);
+                      unesi();
+                    }
+                  }
+                }}
+              />
+            </>
+          )}
+        </View>
+      </ScrollView>
       <SlanjeModal visible={slanje} />
     </View>
   );
@@ -264,67 +270,73 @@ export default KomKomAktivnosti;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.lightRed,
-    padding: 35,
-    paddingBottom: 0,
-    justifyContent: "space-between",
-    alignItems: "center",
+    backgroundColor: boje.pozadina,
   },
-  lokacijaView: {
-    // flex: 1,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
+  forma: {
+    width: "100%",
+    maxWidth: 900,
+    alignSelf: "center",
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.l,
+    borderWidth: 1,
+    borderColor: boje.ivica,
+    padding: razmak.xxl,
+    ...senka,
   },
   label: {
-    fontSize: 16,
-    color: Colors.white,
-    marginLeft: 5,
-    alignSelf: "flex-start",
-    // lineHeight: 25,
-    // marginBottom: 20,
+    fontSize: font.telo,
+    fontWeight: "600",
+    color: boje.tekst,
+    marginBottom: razmak.s,
   },
   txtInput: {
-    backgroundColor: "white",
-    height: 65,
-    borderRadius: 10,
-    borderWidth: 1.1,
-    marginTop: 12,
-    fontSize: 14,
-    // textAlignVertical: "center",
-    marginBottom: 25,
-    padding: 20,
-    paddingLeft: 25,
-    color: "black",
+    backgroundColor: boje.povrsina,
+    height: visina.unos + 8,
+    borderRadius: radijus.m,
+    borderWidth: 1,
+    borderColor: boje.ivicaJaka,
+    fontSize: font.veliki,
+    fontFamily: "Quicksand-Medium",
+    marginBottom: razmak.xl,
+    paddingVertical: 0,
+    paddingHorizontal: razmak.xl,
+    color: boje.tekst,
+  },
+  visok: {
+    height: 160,
+    paddingVertical: razmak.l,
+    textAlignVertical: "top",
+  },
+  uToku: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: boje.zelenaSvetla,
+    borderRadius: radijus.m,
+    padding: razmak.l,
+    marginBottom: razmak.xl,
+    gap: razmak.m,
+  },
+  oznaka: {
+    backgroundColor: boje.zelena,
+    borderRadius: radijus.s,
+    paddingHorizontal: razmak.m,
+    paddingVertical: razmak.xs,
+  },
+  oznakaTxt: {
+    fontSize: font.mali,
+    fontWeight: "700",
+    color: boje.bela,
+    letterSpacing: 1,
+  },
+  uTokuTxt: {
+    flex: 1,
+    fontSize: font.telo,
+    fontWeight: "600",
+    color: boje.zelenaPritisnuta,
   },
   btn: {
-    marginTop: 30,
+    marginTop: razmak.s,
     alignSelf: "center",
-    backgroundColor: Colors.darkRed,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "white",
-    padding: 20,
-    paddingHorizontal: 40,
-  },
-  btnTxt: {
-    fontSize: 20,
-    color: Colors.white,
-    fontWeight: "500",
-  },
-  startBtn: {
-    marginTop: 30,
-    alignSelf: "center",
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.blackGreen,
-    padding: 20,
-    paddingHorizontal: 40,
-  },
-  startBtnTxt: {
-    fontSize: 20,
-    color: Colors.blackGreen,
-    fontWeight: "400",
+    minWidth: "50%",
   },
 });

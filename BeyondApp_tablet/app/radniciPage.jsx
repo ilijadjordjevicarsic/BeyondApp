@@ -1,16 +1,19 @@
-import { StyleSheet, View, Pressable, ScrollView } from "react-native";
-import { Colors } from "../constants/colors";
+import { StyleSheet, View, ScrollView } from "react-native";
 import { useState, useEffect } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import radnici from "../db/radnici";
 import { ACTIONS, useStateContext } from "../db/state";
 import { router } from "expo-router";
 import { DefaultText } from "../components/text";
 import { dodajSirovineUBazu } from "../db/backend";
 import RadnikRed from "../components/radnikRed";
-import FiksniModal from "../components/fiksniModal";
+import Dugme from "../components/dugme";
+import PotvrdaModal from "../components/potvrdaModal";
+import { boje, font, razmak } from "../constants/theme";
 
 const RadniciPage = () => {
   let { state, dispatch } = useStateContext();
+  const insets = useSafeAreaInsets();
   const [pocetniIdRadnika, setPocetniIdRadnika] = useState();
   // "Završi pauzu?" popup: { radnik, nastavi } - nastavi = open the worker's
   // tasks afterwards (when the row itself was tapped)
@@ -41,118 +44,87 @@ const RadniciPage = () => {
     else if (state.trenutnaLokacija == "Beograd") setPocetniIdRadnika("2");
     else setPocetniIdRadnika("3");
   }, [, state.trenutnaLokacija]);
-  return (
-    <View id="sveobuhvatniContainer" style={styles.container}>
-      <View id="containerZaScrollView" style={styles.scrollContainer}>
-        <ScrollView style={styles.scrollContainer}>
-          {state.radnici
-            .filter((item) => {
-              let temp = radnici.find((nestedItem) => {
-                return item.id == nestedItem.id;
-              });
-              if (temp !== undefined && temp.komercijalista == true)
-                return true;
-              return item.id.startsWith(pocetniIdRadnika);
-            })
-            .map((radnik) => (
-              <RadnikRed
-                key={radnik.id}
-                radnik={radnik}
-                // On a pause, tapping the worker first asks to end the pause
-                onOtvori={() =>
-                  radnik.pauza
-                    ? setKrajPauze({ radnik, nastavi: true })
-                    : otvoriRadnika(radnik)
-                }
-                onPauza={() =>
-                  dispatch({ type: ACTIONS.PAUZA_START, id: radnik.id })
-                }
-                onZavrsiPauzu={() => setKrajPauze({ radnik, nastavi: false })}
-                // Kraj: report + HACCP, then confirm
-                onKraj={() =>
-                  router.push({
-                    pathname: "/krajRadnogVremena",
-                    params: { id: radnik.id },
-                  })
-                }
-              />
-            ))}
-        </ScrollView>
-      </View>
-      <Pressable
-        id="dugmeZaUnos"
-        style={styles.dodajBtn}
-        onPress={() => {
-          router.push("/unosRadnika");
-        }}
-      >
-        <DefaultText style={styles.dodajBtnText}>
-          Dodaj novog radnika
-        </DefaultText>
-      </Pressable>
-      {/* <Pressable
-        id="dugmeZaUnosSirovina"
-        style={{
-          width: 50,
-          height: 50,
-          borderRadius: 15,
-          backgroundColor: Colors.lightRed,
-          alignSelf: "flex-end",
-        }}
-        onPress={() => {
-          dodajSirovineUBazu();
-        }}
-      >
-        <DefaultText
-          style={{
-            fontSize: 20,
-            textAlign: "center",
-            lineHeight: 50,
-            padding: 2,
-            color: Colors.white,
-          }}
-        >
-          baza
-        </DefaultText>
-      </Pressable> */}
-      {/* TODO: Dugme za dodavanje taskova u bazu */}
 
-      <FiksniModal
-        visible={krajPauze !== null}
-        onRequestClose={() => setKrajPauze(null)}
+  // Production list (Niš) shows only production workers; commercial workers
+  // have their own flow (Teren) even if their id starts with the same digit
+  const naSmeni = state.radnici.filter((item) => {
+    let temp = radnici.find((nestedItem) => {
+      return item.id == nestedItem.id;
+    });
+    const jeKomercijalista = temp?.komercijalista == true;
+    if (pocetniIdRadnika == "3") return jeKomercijalista;
+    return !jeKomercijalista && item.id.startsWith(pocetniIdRadnika);
+  });
+
+  return (
+    <View
+      id="sveobuhvatniContainer"
+      style={[
+        styles.container,
+        {
+          paddingLeft: razmak.xl + insets.left,
+          paddingRight: razmak.xl + insets.right,
+        },
+      ]}
+    >
+      {/* Everything scrolls, the button too (nothing fixed on a landscape tablet) */}
+      <ScrollView
+        style={styles.lista}
+        contentContainerStyle={[
+          styles.listaSadrzaj,
+          { paddingBottom: razmak.xl + insets.bottom },
+        ]}
       >
-        <View style={styles.potvrdaBox}>
-          <DefaultText style={styles.potvrdaTxt}>
-            Da li želite da završite pauzu za radnika:
-          </DefaultText>
-          <DefaultText style={styles.potvrdaIme}>
-            {krajPauze?.radnik.ime}?
-          </DefaultText>
-          <View style={styles.potvrdaDugmici}>
-            <Pressable
-              style={[
-                styles.potvrdaBtn,
-                {
-                  backgroundColor: Colors.lightGreen,
-                  borderColor: Colors.darkGreen,
-                },
-              ]}
-              onPress={zavrsiPauzu}
-            >
-              <DefaultText style={styles.potvrdaBtnTxt}>Da</DefaultText>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.potvrdaBtn,
-                { backgroundColor: Colors.white, borderColor: Colors.darkBlue },
-              ]}
-              onPress={() => setKrajPauze(null)}
-            >
-              <DefaultText style={styles.potvrdaBtnTxt}>Ne</DefaultText>
-            </Pressable>
+        {naSmeni.length === 0 && (
+          <View style={styles.prazno}>
+            <DefaultText style={styles.praznoNaslov}>
+              Nema radnika na smeni
+            </DefaultText>
+            <DefaultText style={styles.praznoTekst}>
+              Pritisnite "Dodaj novog radnika" da započnete radno vreme.
+            </DefaultText>
           </View>
-        </View>
-      </FiksniModal>
+        )}
+        {naSmeni.map((radnik) => (
+          <RadnikRed
+            key={radnik.id}
+            radnik={radnik}
+            // On a pause, tapping the worker first asks to end the pause
+            onOtvori={() =>
+              radnik.pauza
+                ? setKrajPauze({ radnik, nastavi: true })
+                : otvoriRadnika(radnik)
+            }
+            onPauza={() => dispatch({ type: ACTIONS.PAUZA_START, id: radnik.id })}
+            onZavrsiPauzu={() => setKrajPauze({ radnik, nastavi: false })}
+            // Kraj: report + HACCP, then confirm
+            onKraj={() =>
+              router.push({
+                pathname: "/krajRadnogVremena",
+                params: { id: radnik.id },
+              })
+            }
+          />
+        ))}
+
+        <Dugme
+          naslov="Dodaj novog radnika"
+          varijanta="potvrdi"
+          veliko
+          onPress={() => router.push("/unosRadnika")}
+          style={styles.dodajBtn}
+        />
+      </ScrollView>
+      {/* Dev only: upload products to the database
+      <Dugme naslov="baza" varijanta="opasno" onPress={() => dodajSirovineUBazu()} /> */}
+
+      <PotvrdaModal
+        visible={krajPauze !== null}
+        pitanje="Da li želite da završite pauzu za radnika:"
+        ime={krajPauze ? `${krajPauze.radnik.ime}?` : ""}
+        onDa={zavrsiPauzu}
+        onNe={() => setKrajPauze(null)}
+      />
     </View>
   );
 };
@@ -162,116 +134,33 @@ export default RadniciPage;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    backgroundColor: Colors.white,
+    backgroundColor: boje.pozadina,
   },
-  scrollContainer: {
-    flex: 9,
-    marginBottom: 10,
+  lista: {
+    flex: 1,
   },
-  potvrdaBox: {
-    width: "60%",
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: Colors.darkBlue,
-    paddingVertical: 50,
-    paddingHorizontal: 30,
+  listaSadrzaj: {
+    gap: razmak.m,
+    paddingTop: razmak.xl,
+  },
+  prazno: {
     alignItems: "center",
+    paddingVertical: razmak.xxxl,
   },
-  potvrdaTxt: {
-    fontSize: 26,
+  praznoNaslov: {
+    fontSize: font.podnaslov,
+    fontWeight: "600",
+    color: boje.navy,
+  },
+  praznoTekst: {
+    fontSize: font.telo,
+    color: boje.tekstSporedni,
+    marginTop: razmak.s,
     textAlign: "center",
-  },
-  potvrdaIme: {
-    fontSize: 36,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginTop: 10,
-  },
-  potvrdaDugmici: {
-    flexDirection: "row",
-    justifyContent: "space-evenly",
-    width: "100%",
-    marginTop: 35,
-  },
-  potvrdaBtn: {
-    paddingVertical: 18,
-    paddingHorizontal: 50,
-    borderRadius: 15,
-    borderWidth: 1,
-  },
-  potvrdaBtnTxt: {
-    fontSize: 20,
-    fontWeight: "500",
   },
   dodajBtn: {
-    flex: 1,
-    padding: 20,
-    paddingHorizontal: 50,
-    borderRadius: 20,
-    // margin: 20,
-    // marginBottom: 50,
-    backgroundColor: Colors.lightGreen,
-    alignItems: "center",
-    justifyContent: "center",
-    // width: "33%",
     alignSelf: "center",
-    // marginBottom: 5,
-    maxHeight: 80,
-  },
-  dodajBtnText: {
-    fontSize: 20,
-    fontWeight: 400,
-    textAlign: "center",
-    textAlignVertical: "center",
-    // margin: 20,
-  },
-  modal: {
-    flex: 1,
-    alignSelf: "center",
-    paddingVertical: 60,
-    paddingHorizontal: 25,
-    aspectRatio: 1.5,
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: Colors.darkBlue,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalTextView: {
-    flex: 3,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  modalText: {
-    fontSize: 30,
-    textAlign: "center",
-  },
-  modalTextTitle: {
-    fontSize: 40,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  modalBtnView: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-evenly",
-    marginTop: 10,
-  },
-  modalBtn: {
-    // padding: 20,
-    aspectRatio: 3,
-    justifyContent: "center",
-    alignItems: "center",
-    marginHorizontal: 15,
-    borderRadius: 15,
-    borderWidth: 1,
-  },
-  modalBtnText: {
-    fontSize: 20,
-    fontWeight: "500",
+    minWidth: 360,
+    marginTop: razmak.m,
   },
 });

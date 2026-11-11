@@ -7,10 +7,13 @@ import {
   Pressable,
   BackHandler,
 } from "react-native";
-import Dropdown from "react-native-input-select";
+import PadajuciMeni from "../components/padajuciMeni";
+import Dugme from "../components/dugme";
+import { DefaultText } from "../components/text";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import lokacije from "../db/transportLocations";
 import { useState, useEffect } from "react";
-import { Colors } from "../constants/colors";
+import { boje, font, radijus, razmak, senka, visina } from "../constants/theme";
 import { Alert } from "react-native";
 import useLocation from "../hooks/useLocation";
 import { ACTIONS, useStateContext } from "../db/state";
@@ -41,6 +44,7 @@ const KomTransport = () => {
   const { latitude, longitude, getUserLocation } = useLocation();
   const [komentar, setKomentar] = useState("");
   const [slanje, setSlanje] = useState(false);
+  const insets = useSafeAreaInsets();
 
   // Returns a readable address, or a fallback if location/geocoding failed
   const procitajAdresu = (resolve) => {
@@ -151,185 +155,172 @@ const KomTransport = () => {
     dispatch(action);
   };
   return (
-    <View
-      style={[
-        styles.container,
-        zapoceto && { backgroundColor: Colors.darkBlue },
-      ]}
-    >
-      <ScrollView contentContainerStyle={{ padding: 25 }}>
-        {!zapoceto && (
-          <>
-            <Dropdown
-              label="Vozilo"
-              placeholder=""
-              labelStyle={styles.label}
-              options={[
-                { label: "T5", value: "T5" },
-                { label: "Ford Connect", value: "FordConnect" },
-                { label: "Doblo", value: "Doblo" },
-                { label: "S Max", value: "SMax" },
-                { label: "Punto", value: "Punto" },
-                { label: "Ostalo", value: "Ostalo" },
-              ]}
-              selectedValue={auto}
-              onValueChange={(item) => setAuto(item)}
-              // isSearchable
-            ></Dropdown>
-            {auto == "Ostalo" && (
-              <>
-                <Text style={styles.label}>Unesite marku auta</Text>
-                <TextInput
-                  style={styles.txtInput}
-                  value={drugiAuto}
-                  onChangeText={setDrugiAuto}
-                ></TextInput>
-              </>
-            )}
-            <Dropdown
-              label="Lokacija"
-              placeholder=""
-              labelStyle={styles.label}
-              options={[
-                { label: "Druga lokacija", value: "0" },
-                ...lokacije.map((item) => {
-                  let temp = { label: item.ime, value: item.ime };
-                  return temp;
-                }),
-              ]}
-              selectedValue={finalnaLokacija}
-              onValueChange={(item) => {
-                setFinalnaLokacija(item);
-                // console.log(item);
-              }}
-              listComponentStyles={styles.dropdownContainerStyle}
-              // isSearchable
-            ></Dropdown>
-            {finalnaLokacija == "0" && (
-              <>
-                <Text style={styles.label}>Unesite lokaciju</Text>
-                <TextInput
-                  style={[
-                    styles.txtInput,
-                    { backgroundColor: Colors.lightRed, color: "white" },
-                  ]}
-                  value={drugaLokacija}
-                  onChangeText={setDrugaLokacija}
-                ></TextInput>
-              </>
-            )}
-
-            <Text style={styles.label}>
-              Kilometraža na kolima pre početka puta:
-            </Text>
-            <TextInput
-              style={styles.txtInput}
-              value={km ? String(km) : ""}
-              keyboardType="numeric"
-              onChangeText={(value) => setKm(Number(value))}
-            ></TextInput>
-
-            <Text style={styles.label}>Komentar</Text>
-            <TextInput
-              style={[
-                styles.txtInput,
-                { height: 200, textAlignVertical: "top" },
-              ]}
-              value={komentar}
-              onChangeText={setKomentar}
-            ></TextInput>
-
-            <Pressable
-              style={styles.btn}
-              onPress={() => {
-                if (
-                  finalnaLokacija == "" ||
-                  (auto == "" && drugiAuto == "") ||
-                  (finalnaLokacija == "0" && drugaLokacija == "") ||
-                  km == 0
-                ) {
-                  Alert.alert("Greška", "Popunite sva polja!");
-                } else {
-                  zapocni();
-                }
-              }}
-            >
-              <Text style={styles.btnTxt}>Započni</Text>
-            </Pressable>
-          </>
-        )}
-        {zapoceto && (
-          <>
-            <Text style={[styles.label, { color: Colors.white }]}>
-              Kilometraža na kolima na kraju puta:
-            </Text>
-            <TextInput
-              style={styles.txtInput}
-              value={kmKraj}
-              keyboardType="numeric"
-              onChangeText={setKmKraj}
-            ></TextInput>
-            <Text style={[styles.label, { color: Colors.white }]}>
-              Napomena
-            </Text>
-            <TextInput
-              style={[
-                styles.txtInput,
-                { height: 160, padding: 25, textAlignVertical: "top" },
-              ]}
-              value={napomena}
-              onChangeText={setNapomena}
-            ></TextInput>
-            <Pressable
-              style={[
-                styles.btn,
-                {
-                  backgroundColor: Colors.lightRed,
-                  borderColor: Colors.darkRed,
-                },
-                btnClicked && {
-                  backgroundColor: "grey",
-                  borderColor: "dark grey",
-                },
-              ]}
-              onPress={() => {
-                if (!btnClicked) {
-                  if (Number(kmKraj) < Number(km))
-                    Alert.alert(
-                      "Greška",
-                      `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`,
-                    );
-                  else if (Number(kmKraj) <= 0)
-                    Alert.alert(
-                      "Greška",
-                      "Unesite ispravnu završnu kilometražu",
-                    );
-                  else if (!procitanaAdresa)
-                    Alert.alert(
-                      "Pažnja!",
-                      "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!",
-                    );
-                  else {
-                    // Only lock the button when actually sending, not after
-                    // a validation error
-                    setBtnClicked(true);
-                    unesi();
-                  }
-                }
-              }}
-            >
-              <Text
-                style={[
-                  styles.btnTxt,
-                  { color: Colors.white, fontWeight: 500 },
-                  btnClicked && { color: "dark grey" },
+    <View style={styles.container}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          padding: razmak.xl,
+          paddingLeft: razmak.xl + insets.left,
+          paddingRight: razmak.xl + insets.right,
+          paddingBottom: razmak.xxl + insets.bottom,
+        }}
+      >
+        <View style={styles.forma}>
+          {!zapoceto && (
+            <>
+              <PadajuciMeni
+                label="Vozilo"
+                placeholder="Odaberite vozilo"
+                options={[
+                  { label: "T5", value: "T5" },
+                  { label: "Ford Connect", value: "FordConnect" },
+                  { label: "Doblo", value: "Doblo" },
+                  { label: "S Max", value: "SMax" },
+                  { label: "Punto", value: "Punto" },
+                  { label: "Ostalo", value: "Ostalo" },
                 ]}
-              >
-                Zaustavi
-              </Text>
-            </Pressable>
-          </>
-        )}
+                selectedValue={auto}
+                onValueChange={(item) => setAuto(item)}
+                // isSearchable
+              />
+              {auto == "Ostalo" && (
+                <>
+                  <DefaultText style={styles.label}>Unesite marku auta</DefaultText>
+                  <TextInput
+                    style={styles.txtInput}
+                    value={drugiAuto}
+                    onChangeText={setDrugiAuto}
+                  ></TextInput>
+                </>
+              )}
+              <PadajuciMeni
+                label="Lokacija"
+                placeholder="Odaberite lokaciju"
+                options={[
+                  { label: "Druga lokacija", value: "0" },
+                  ...lokacije.map((item) => {
+                    let temp = { label: item.ime, value: item.ime };
+                    return temp;
+                  }),
+                ]}
+                selectedValue={finalnaLokacija}
+                onValueChange={(item) => {
+                  setFinalnaLokacija(item);
+                }}
+                // isSearchable
+              />
+              {finalnaLokacija == "0" && (
+                <>
+                  <DefaultText style={styles.label}>Unesite lokaciju</DefaultText>
+                  <TextInput
+                    style={styles.txtInput}
+                    value={drugaLokacija}
+                    onChangeText={setDrugaLokacija}
+                  ></TextInput>
+                </>
+              )}
+
+              <DefaultText style={styles.label}>
+                Kilometraža na kolima pre početka puta:
+              </DefaultText>
+              <TextInput
+                style={styles.txtInput}
+                value={km ? String(km) : ""}
+                keyboardType="numeric"
+                onChangeText={(value) => setKm(Number(value))}
+              ></TextInput>
+
+              <DefaultText style={styles.label}>Komentar</DefaultText>
+              <TextInput
+                style={[styles.txtInput, styles.visok, { height: 200 }]}
+                value={komentar}
+                onChangeText={setKomentar}
+                multiline={true}
+              ></TextInput>
+
+              <Dugme
+                naslov="Započni"
+                varijanta="potvrdi"
+                veliko
+                style={styles.btn}
+                onPress={() => {
+                  if (
+                    finalnaLokacija == "" ||
+                    (auto == "" && drugiAuto == "") ||
+                    (finalnaLokacija == "0" && drugaLokacija == "") ||
+                    km == 0
+                  ) {
+                    Alert.alert("Greška", "Popunite sva polja!");
+                  } else {
+                    zapocni();
+                  }
+                }}
+              />
+            </>
+          )}
+          {zapoceto && (
+            <>
+              {/* Running transport: status bar instead of a full navy screen */}
+              <View style={styles.uToku}>
+                <View style={styles.oznaka}>
+                  <DefaultText style={styles.oznakaTxt}>U TOKU</DefaultText>
+                </View>
+                <DefaultText style={styles.uTokuTxt}>
+                  Transport je započet. Početna kilometraža: {km} km
+                </DefaultText>
+              </View>
+
+              <DefaultText style={styles.label}>
+                Kilometraža na kolima na kraju puta:
+              </DefaultText>
+              <TextInput
+                style={styles.txtInput}
+                value={kmKraj}
+                keyboardType="numeric"
+                onChangeText={setKmKraj}
+              ></TextInput>
+              <DefaultText style={styles.label}>Napomena</DefaultText>
+              <TextInput
+                style={[styles.txtInput, styles.visok]}
+                value={napomena}
+                onChangeText={setNapomena}
+                multiline={true}
+              ></TextInput>
+              <Dugme
+                naslov="Zaustavi"
+                varijanta="opasno"
+                veliko
+                onemoguceno={btnClicked}
+                style={styles.btn}
+                onPress={() => {
+                  if (!btnClicked) {
+                    if (Number(kmKraj) < Number(km))
+                      Alert.alert(
+                        "Greška",
+                        `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`,
+                      );
+                    else if (Number(kmKraj) <= 0)
+                      Alert.alert(
+                        "Greška",
+                        "Unesite ispravnu završnu kilometražu",
+                      );
+                    else if (!procitanaAdresa)
+                      Alert.alert(
+                        "Pažnja!",
+                        "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!",
+                      );
+                    else {
+                      // Only lock the button when actually sending, not after
+                      // a validation error
+                      setBtnClicked(true);
+                      unesi();
+                    }
+                  }
+                }}
+              />
+            </>
+          )}
+        </View>
       </ScrollView>
       <SlanjeModal visible={slanje} />
     </View>
@@ -339,49 +330,74 @@ const KomTransport = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.lightBlue,
-    // padding: 25,
-    paddingBottom: 0,
+    backgroundColor: boje.pozadina,
   },
-  lokacijaView: {
-    // flex: 1,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
+  forma: {
+    width: "100%",
+    maxWidth: 900,
+    alignSelf: "center",
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.l,
+    borderWidth: 1,
+    borderColor: boje.ivica,
+    padding: razmak.xxl,
+    ...senka,
   },
   label: {
-    fontSize: 16,
-    color: "black",
-    marginLeft: 5,
-    // lineHeight: 25,
-    // marginBottom: 20,
+    fontSize: font.telo,
+    fontWeight: "600",
+    color: boje.tekst,
+    marginBottom: razmak.s,
   },
   txtInput: {
-    backgroundColor: "white",
-    height: 65,
-    borderRadius: 10,
-    borderWidth: 1.1,
-    marginTop: 12,
-    fontSize: 14,
-    // textAlignVertical: "center",
-    marginBottom: 25,
-    padding: 20,
-    paddingLeft: 25,
-    color: "black",
+    backgroundColor: boje.povrsina,
+    height: visina.unos + 8,
+    borderRadius: radijus.m,
+    borderWidth: 1,
+    borderColor: boje.ivicaJaka,
+    fontSize: font.veliki,
+    fontFamily: "Quicksand-Medium",
+    marginBottom: razmak.xl,
+    paddingVertical: 0,
+    paddingHorizontal: razmak.xl,
+    color: boje.tekst,
+  },
+  visok: {
+    height: 160,
+    paddingVertical: razmak.l,
+    textAlignVertical: "top",
+  },
+  uToku: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: boje.zelenaSvetla,
+    borderRadius: radijus.m,
+    padding: razmak.l,
+    marginBottom: razmak.xl,
+    gap: razmak.m,
+  },
+  oznaka: {
+    backgroundColor: boje.zelena,
+    borderRadius: radijus.s,
+    paddingHorizontal: razmak.m,
+    paddingVertical: razmak.xs,
+  },
+  oznakaTxt: {
+    fontSize: font.mali,
+    fontWeight: "700",
+    color: boje.bela,
+    letterSpacing: 1,
+  },
+  uTokuTxt: {
+    flex: 1,
+    fontSize: font.telo,
+    fontWeight: "600",
+    color: boje.zelenaPritisnuta,
   },
   btn: {
-    marginTop: 30,
+    marginTop: razmak.s,
     alignSelf: "center",
-    backgroundColor: Colors.lightGreen,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.blackGreen,
-    padding: 20,
-    paddingHorizontal: 40,
-  },
-  btnTxt: {
-    fontSize: 20,
-    color: Colors.blackGreen,
+    minWidth: "50%",
   },
 });
 

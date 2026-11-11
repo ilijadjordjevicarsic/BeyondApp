@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DefaultText } from "./text";
-import { Colors } from "../constants/colors";
+import { boje, font, radijus, razmak } from "../constants/theme";
 import { pratiBrojNaCekanju } from "../db/redSlanja";
 
 // Small label in the corner while records are waiting to be sent (no
@@ -34,17 +34,17 @@ export default NaCekanju;
 const styles = StyleSheet.create({
   oznaka: {
     position: "absolute",
-    backgroundColor: "#FFF1D6",
-    borderColor: "#C77700",
+    backgroundColor: boje.upozorenjeSvetla,
+    borderColor: boje.upozorenjeIvica,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    opacity: 0.95,
+    borderRadius: radijus.m,
+    paddingVertical: razmak.s,
+    paddingHorizontal: razmak.l,
+    opacity: 0.97,
   },
   tekst: {
-    fontSize: 14,
-    color: "#7A4A00",
-    fontWeight: "600",
+    fontSize: font.mali + 2,
+    color: boje.upozorenjeTekst,
+    fontWeight: "700",
   },
 });

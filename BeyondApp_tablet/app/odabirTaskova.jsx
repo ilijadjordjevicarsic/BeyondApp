@@ -1,5 +1,7 @@
-import { StyleSheet, View, Text, Pressable, ScrollView } from "react-native";
-import { Colors } from "../constants/colors";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Dugme from "../components/dugme";
+import { boje, font, radijus, razmak, visina } from "../constants/theme";
 import { useState } from "react";
 import { useStateContext } from "../db/state";
 import { useEffect } from "react";
@@ -9,7 +11,7 @@ import ZapocetTask from "../components/zapocetTask";
 import TaskLista from "../components/taskLista";
 import { DefaultText } from "../components/text";
 
-// Tabs in order; the index matches the position in `dugmici`
+// Tabs in order; izabraniTab is the index
 const TABOVI = [
   { kljuc: "proizvodnja", naziv: "Proizvodnja" },
   { kljuc: "prerada", naziv: "Prerada" },
@@ -19,105 +21,131 @@ const TABOVI = [
 
 const OdabirTaskova = () => {
   const { state, dispatch } = useStateContext();
+  const insets = useSafeAreaInsets();
 
-  const hasPendingTask = state.trenutniTaskovi.some(
-    (item) => item.radnikId === state.trenutniRadnik.id
+  // The worker's unfinished tasks: at most one active, the rest paused by hand
+  const mojiTaskovi = state.trenutniTaskovi.filter(
+    (item) => item.radnikId === state.trenutniRadnik.id,
   );
-  const initialDugmici = hasPendingTask
-    ? [false, false, false, false, true]
-    : [false, true, false, false, false];
+  const aktivni = mojiTaskovi.find((t) => !t.rucnoPauziran);
+  const pauzirani = mojiTaskovi.filter((t) => t.rucnoPauziran);
 
-  const [dugmici, setDugmici] = useState(initialDugmici);
+  const [izabraniTab, setIzabraniTab] = useState(1); // "Prerada", as before
 
   const navigation = useNavigation();
-
-  const [pendingTasks, setPendingTasks] = useState(false);
-
-  const noviTask = () => {
-    setPendingTasks(true);
-    setDugmici([false, false, false, false, true]);
-  };
-
-  const gotovTask = () => {
-    setPendingTasks(false);
-    setDugmici([false, true, false, false, false]);
-  };
-
-  useEffect(() => {
-    // Function to check for pending tasks
-    const checkPendingTasks = () => {
-      const hasPending = state.trenutniTaskovi.some(
-        (item) => item.radnikId === state.trenutniRadnik.id
-      );
-      setPendingTasks(hasPending);
-    };
-
-    // Run immediately on mount and whenever tasks change
-    checkPendingTasks();
-  }, [state.trenutniTaskovi, state.trenutniRadnik.id]);
 
   useEffect(() => {
     navigation.setOptions({ headerTitle: `${state.trenutniRadnik.ime}` });
   }, [navigation]);
 
-  const aktivniTab = TABOVI[dugmici.indexOf(true)]; // undefined while a task is running
+  const aktivniTab = TABOVI[izabraniTab];
+  const nista = () => {};
+
+  // Above the product list (scrolls together with it): paused tasks, then tabs
+  const zaglavljeListe = (
+    <>
+      {pauzirani.length > 0 && (
+        <View style={styles.pauziraniOkvir}>
+          <DefaultText style={styles.uTokuNaslov}>Pauzirani procesi</DefaultText>
+          {pauzirani.map((item) => (
+            <ZapocetTask
+              trenutniTask={item}
+              key={item.grupaId ?? item.taskId}
+              callback={nista}
+              kompaktno
+            />
+          ))}
+          <DefaultText style={[styles.uTokuNaslov, styles.drugiNaslov]}>
+            Započni novi proces
+          </DefaultText>
+        </View>
+      )}
+
+      {/* Tabs: one segmented control, selected tab in navy */}
+      <View id="dugmici" style={styles.tabovi}>
+        {TABOVI.map((tab, i) => (
+          <Pressable
+            key={tab.kljuc}
+            accessibilityRole="tab"
+            onPress={() => setIzabraniTab(i)}
+            style={({ pressed }) => [
+              styles.tab,
+              pressed && izabraniTab !== i && styles.tabPritisnut,
+              izabraniTab === i && styles.tabIzabran,
+            ]}
+          >
+            <DefaultText
+              style={[styles.tabTekst, izabraniTab === i && styles.tabTekstIzabran]}
+            >
+              {tab.naziv}
+            </DefaultText>
+          </Pressable>
+        ))}
+      </View>
+    </>
+  );
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: boje.pozadina }}>
       {state.trenutnaLokacija == "Nis" ? (
-        <View style={styles.container}>
-          <View id="dugmici" style={styles.btnView}>
-            {!pendingTasks &&
-              TABOVI.map((tab, i) => (
-                <Pressable
-                  key={tab.kljuc}
-                  onPress={() => {
-                    setDugmici(TABOVI.map((_, j) => j === i).concat(false));
-                  }}
-                  style={[styles.btn, dugmici[i] && styles.btnSelected]}
-                >
-                  <DefaultText style={styles.btnText}>{tab.naziv}</DefaultText>
-                </Pressable>
-              ))}
-          </View>
-
-          {pendingTasks ? (
+        <View
+          style={[
+            styles.container,
+            {
+              paddingLeft: razmak.xl + insets.left,
+              paddingRight: razmak.xl + insets.right,
+            },
+          ]}
+        >
+          {aktivni ? (
+            // A task is running: it on top, paused ones below (all scrolls)
             <ScrollView
               id="selekcija"
-              style={[styles.taskView, { width: "90%" }]}
-              contentContainerStyle={styles.taskViewList}
+              style={styles.taskView}
+              contentContainerStyle={[
+                styles.taskViewList,
+                { paddingBottom: razmak.xl + insets.bottom },
+              ]}
             >
-              {state.trenutniTaskovi.map((item) => {
-                if (item.radnikId == state.trenutniRadnik.id)
-                  return (
+              <DefaultText style={styles.uTokuNaslov}>Proces u toku</DefaultText>
+              <ZapocetTask
+                trenutniTask={aktivni}
+                key={aktivni.grupaId ?? aktivni.taskId}
+                callback={nista}
+              />
+              {pauzirani.length > 0 && (
+                <>
+                  <DefaultText style={[styles.uTokuNaslov, styles.drugiNaslov]}>
+                    Pauzirani procesi
+                  </DefaultText>
+                  {pauzirani.map((item) => (
                     <ZapocetTask
                       trenutniTask={item}
                       key={item.grupaId ?? item.taskId}
-                      callback={gotovTask}
-                    ></ZapocetTask>
-                  );
-              })}
+                      callback={nista}
+                      kompaktno
+                    />
+                  ))}
+                </>
+              )}
             </ScrollView>
           ) : (
+            // One scroll for everything: paused tasks, tabs, search, products
             <TaskLista
               // key resets the search when switching tabs
               key={aktivniTab?.kljuc ?? "nema"}
               items={(aktivniTab && tasks[aktivniTab.kljuc]) || []}
               osoba={state.trenutniRadnik}
-              callback={noviTask}
+              callback={nista}
+              zaglavlje={zaglavljeListe}
+              dnoPadding={insets.bottom}
             />
           )}
         </View>
       ) : (
         <View style={styles.komercijalistaView}>
-          <Pressable style={styles.komercijalistaBtn} onPress={() => {}}>
-            <DefaultText style={styles.komercijalistaTxt}>Transport</DefaultText>
-          </Pressable>
-          <Pressable style={styles.komercijalistaBtn} onPress={() => {}}>
-            <DefaultText style={styles.komercijalistaTxt}>
-              Komercijalne aktivnosti
-            </DefaultText>
-          </Pressable>
+          <Dugme naslov="Transport" veliko onPress={() => {}} />
+          <Dugme naslov="Komercijalne aktivnosti" veliko onPress={() => {}} />
         </View>
       )}
     </View>
@@ -128,75 +156,61 @@ export default OdabirTaskova;
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.white,
     flex: 1,
-    padding: 20,
-    alignItems: "center",
-    justifyContent: "flex-end",
   },
-  text: {
-    fontSize: 25,
-    fontWeight: "bold",
-  },
-  btnView: {
+  tabovi: {
     flexDirection: "row",
-    // backgroundColor: "black",
-    alignSelf: "center",
-    marginBottom: 10,
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.m,
+    borderWidth: 1,
+    borderColor: boje.ivica,
+    padding: razmak.xs + 1,
+    marginBottom: razmak.l,
+    gap: razmak.xs,
   },
-  btn: {
-    backgroundColor: "lightgray",
+  tab: {
+    flex: 1,
+    minHeight: visina.dugme,
+    borderRadius: radijus.s,
     alignItems: "center",
-    width: "18%",
-    padding: 10,
-    fontSize: 5,
-    borderWidth: 0.5,
-    borderColor: Colors.darkRed,
-    borderRadius: 15,
-    marginHorizontal: 2,
+    justifyContent: "center",
   },
-  btnText: {
-    fontSize: 20,
-    fontWeight: "1000",
-    color: Colors.darkBlue,
+  tabPritisnut: {
+    backgroundColor: boje.plavaSvetla,
   },
-  btnSelected: {
-    backgroundColor: Colors.blue,
+  tabIzabran: {
+    backgroundColor: boje.primarna,
+  },
+  tabTekst: {
+    fontSize: font.veliki,
+    fontWeight: "600",
+    color: boje.primarna,
+  },
+  tabTekstIzabran: {
+    color: boje.bela,
   },
   taskView: {
     flex: 1,
-    padding: 15,
-    paddingTop: 0,
-    width: "70%",
   },
   taskViewList: {
-    alignContent: "center",
-    justifyContent: "center",
-    alignItems: "center",
-    flexDirection: "column",
+    paddingTop: razmak.xl,
   },
-  startedTasksView: {},
-  startedTasksTxt: {},
-  startedTasksIme: {},
+  drugiNaslov: {
+    marginTop: razmak.l,
+  },
+  pauziraniOkvir: {
+    marginBottom: razmak.s,
+  },
+  uTokuNaslov: {
+    fontSize: font.podnaslov,
+    fontWeight: "700",
+    color: boje.navy,
+    marginBottom: razmak.m,
+  },
   komercijalistaView: {
     flex: 1,
-    // flexDirection: "row",
-    width: "100%",
-    backgroundColor: Colors.lightRed,
-    justifyContent: "space-evenly",
+    justifyContent: "center",
     alignItems: "center",
-  },
-  komercijalistaBtn: {
-    padding: 20,
-    // margin: 25,
-    paddingHorizontal: 30,
-    backgroundColor: Colors.white,
-    borderColor: Colors.darkRed,
-    borderRadius: 20,
-  },
-  komercijalistaTxt: {
-    fontSize: 23,
-    fontWeight: "600",
-    color: Colors.darkRed,
+    gap: razmak.xl,
   },
 });

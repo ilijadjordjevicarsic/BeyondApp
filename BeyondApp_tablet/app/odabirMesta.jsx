@@ -1,20 +1,16 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View, Image } from "react-native";
 import { DefaultText } from "../components/text";
-import { View } from "react-native";
 import { router } from "expo-router";
-import { Colors } from "../constants/colors";
-import { useState, useEffect } from "react";
+
 import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
+import { boje, font, radijus, razmak, senka } from "../constants/theme";
 
+// First screen: choose the location (two big tiles)
 const OdabirMesta = (props) => {
-  const [pressed, setPressed] = useState([false, false, false]);
-  const { state, dispatch } = useStateContext();
-
-  useEffect(() => {
-    if (state.lokacija == "Teren" && state.radnici)
-      router.push("/komercijalistaPage");
-  }, []);
+  const { dispatch } = useStateContext();
+  // Commercial workers already on shift are listed at the top of the Teren
+  // screen (unosRadnika), so they can always get back to their page.
 
   const changeLocation = (location) => {
     let action = {
@@ -24,52 +20,45 @@ const OdabirMesta = (props) => {
     dispatch(action);
   };
 
+  const Plocica = ({ naslov, opis, onPress }) => (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.plocica, pressed && styles.pritisnuto]}
+    >
+      <DefaultText style={styles.plocicaNaslov}>{naslov}</DefaultText>
+      {!!opis && <DefaultText style={styles.plocicaOpis}>{opis}</DefaultText>}
+    </Pressable>
+  );
+
   return (
     <View style={styles.container}>
-      <Pressable
-        style={[
-          styles.btn,
-          pressed[0] && { backgroundColor: Colors.darkGreen },
-        ]}
-        onPress={() => {
-          changeLocation("Nis");
-          router.push("/radniciPage");
-        }}
-        onPressIn={() => {
-          setPressed([true, false, false]);
-        }}
-        onPressOut={() => {
-          setPressed([false, false, false]);
-        }}
-      >
-        <DefaultText style={pressed[0] ? styles.txtHighlight : styles.txt}>
-          Niš
-        </DefaultText>
-      </Pressable>
-
-      <Pressable
-        style={[
-          styles.btn,
-          pressed[2] && { backgroundColor: Colors.darkGreen },
-        ]}
-        onPress={() => {
-          if (props.errorExists == true) alert(props.errorMessage);
-          else {
-            changeLocation("Teren");
-            router.push("/unosRadnika");
-          }
-        }}
-        onPressIn={() => {
-          setPressed([false, false, true]);
-        }}
-        onPressOut={() => {
-          setPressed([false, false, false]);
-        }}
-      >
-        <DefaultText style={pressed[2] ? styles.txtHighlight : styles.txt}>
-          Teren
-        </DefaultText>
-      </Pressable>
+      <Image
+        source={require("../assets/logo.png")}
+        style={styles.logo}
+        resizeMode="contain"
+      />
+      <DefaultText style={styles.naslov}>Odaberite lokaciju</DefaultText>
+      <View style={styles.plocice}>
+        <Plocica
+          naslov="Niš"
+          opis="Proizvodnja"
+          onPress={() => {
+            changeLocation("Nis");
+            router.push("/radniciPage");
+          }}
+        />
+        <Plocica
+          naslov="Teren"
+          onPress={() => {
+            if (props.errorExists == true) alert(props.errorMessage);
+            else {
+              changeLocation("Teren");
+              router.push("/unosRadnika");
+            }
+          }}
+        />
+      </View>
     </View>
   );
 };
@@ -81,30 +70,48 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
-    backgroundColor: Colors.lightGreen,
+    padding: razmak.xxl,
+    backgroundColor: boje.pozadina,
   },
-  btn: {
-    backgroundColor: Colors.white,
-    padding: 20,
-    paddingHorizontal: 50,
-    // width: "25%",
+  logo: {
+    width: 110,
+    height: 110,
+    borderRadius: radijus.m,
+    marginBottom: razmak.l,
+  },
+  naslov: {
+    fontSize: font.naslov,
+    fontWeight: "700",
+    color: boje.navy,
+    marginBottom: razmak.xxl,
+  },
+  plocice: {
+    flexDirection: "row",
+    gap: razmak.xxl,
+  },
+  plocica: {
+    width: 320,
+    height: 220,
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.l,
+    borderWidth: 1,
+    borderColor: boje.ivica,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.darkGreen,
-    margin: 15,
+    ...senka,
   },
-  txt: {
-    fontSize: 23,
-    fontWeight: "600",
-    color: Colors.darkGreen,
-    textAlign: "center",
+  pritisnuto: {
+    backgroundColor: boje.plavaSvetla,
+    borderColor: boje.plava,
   },
-  txtHighlight: {
-    fontSize: 23,
-    fontWeight: "600",
-    color: Colors.white,
+  plocicaNaslov: {
+    fontSize: font.broj,
+    fontWeight: "700",
+    color: boje.primarna,
+  },
+  plocicaOpis: {
+    fontSize: font.veliki,
+    color: boje.tekstSporedni,
+    marginTop: razmak.s,
   },
 });

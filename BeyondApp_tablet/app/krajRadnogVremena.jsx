@@ -10,12 +10,13 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Dropdown from "react-native-input-select";
 import { ACTIONS, useStateContext, napraviZavrsenuSmenu } from "../db/state";
 import { DefaultText } from "../components/text";
-import FiksniModal from "../components/fiksniModal";
+import PotvrdaModal from "../components/potvrdaModal";
+import Dugme from "../components/dugme";
+import PadajuciMeni from "../components/padajuciMeni";
 import SlanjeModal from "../components/slanjeModal";
-import { Colors } from "../constants/colors";
+import { boje, font, radijus, razmak, senka } from "../constants/theme";
 import {
   dodajURed,
   posalji,
@@ -35,7 +36,7 @@ const HACCP_OPCIJE = [
 ];
 
 const bojaEfikasnosti = (e) =>
-  e >= 100 ? Colors.darkGreen : e >= 80 ? "#C77700" : Colors.lightRed;
+  e >= 100 ? boje.zelenaTekst : e >= 80 ? boje.tekstSporedni : boje.crvenaTekst;
 
 // End of shift: the worker's report for the day + HACCP, then confirm.
 // Opened from radniciPage with ?id=<radnik id>. Everything top to bottom.
@@ -51,7 +52,8 @@ const KrajRadnogVremena = () => {
   const zavrseni = (state.zavrseniTaskovi || []).filter(
     (t) => t.radnikId == id,
   );
-  const uToku = state.trenutniTaskovi.find((t) => t.radnikId == id);
+  // Unfinished tasks: the active one and any paused ones
+  const uToku = state.trenutniTaskovi.filter((t) => t.radnikId == id);
 
   const [haccp, setHaccp] = useState("");
   const [komentar, setKomentar] = useState("");
@@ -132,16 +134,16 @@ const KrajRadnogVremena = () => {
 
     // Everything is stored on the device first, then sent (max 10s wait here;
     // whatever doesn't get through is sent automatically later).
-    // A process still running is closed with quantity 0 (as before).
+    // Unfinished tasks (active or paused) are closed with quantity 0 (as before).
     const slanja = [];
-    if (uToku) {
-      const zavrsenTask = napraviZavrsenTask(uToku, 0);
+    for (const task of uToku) {
+      const zavrsenTask = napraviZavrsenTask(task, 0);
       // Stored on the device before it's removed from the running tasks
       const { slanje } = await dodajURed("task", zavrsenTask);
       slanja.push(sacekajSlanje(slanje));
       dispatch({
         type: ACTIONS.TASK_END,
-        trenutniTask: uToku,
+        trenutniTask: task,
         zavrsenTask: zavrsenTask,
       });
     }
@@ -165,9 +167,9 @@ const KrajRadnogVremena = () => {
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          padding: 20,
-          paddingLeft: 20 + insets.left,
-          paddingRight: 20 + insets.right,
+          padding: razmak.xl,
+          paddingLeft: razmak.xl + insets.left,
+          paddingRight: razmak.xl + insets.right,
           // While the keyboard is open it covers the navigation bar anyway
           paddingBottom:
             40 + (visinaTastature > 0 ? visinaTastature : insets.bottom),
@@ -180,31 +182,39 @@ const KrajRadnogVremena = () => {
             Početak radnog vremena: {radnik.pocetak}
           </DefaultText>
           <View style={styles.zbirovi}>
-            <View style={styles.zbir}>
-              <DefaultText style={styles.zbirNaziv}>Radno vreme</DefaultText>
-              <DefaultText style={styles.zbirVrednost}>
+            <View style={[styles.zbir, styles.zbirUkupno]}>
+              <DefaultText style={[styles.zbirNaziv, styles.naTamnoj]}>
+                Radno vreme
+              </DefaultText>
+              <DefaultText style={[styles.zbirVrednost, styles.naTamnoj]}>
                 {formatTrajanje(pregled.ukupno)}
               </DefaultText>
             </View>
-            <View style={styles.zbir}>
-              <DefaultText style={styles.zbirNaziv}>Na procesima</DefaultText>
-              <DefaultText style={styles.zbirVrednost}>
+            <View style={[styles.zbir, styles.zbirProcesi]}>
+              <DefaultText style={[styles.zbirNaziv, styles.zelenTekst]}>
+                Na procesima
+              </DefaultText>
+              <DefaultText style={[styles.zbirVrednost, styles.zelenTekst]}>
                 {formatTrajanje(pregled.naProcesima)}
               </DefaultText>
             </View>
             <View style={[styles.zbir, styles.zbirPauza]}>
-              <DefaultText style={styles.zbirNaziv}>
+              <DefaultText style={[styles.zbirNaziv, styles.zlatanTekst]}>
                 Pauze ({pregled.pauze.length})
               </DefaultText>
-              <DefaultText style={styles.zbirVrednost}>
+              <DefaultText style={[styles.zbirVrednost, styles.zlatanTekst]}>
                 {formatTrajanje(pregled.naPauzi)}
               </DefaultText>
             </View>
             <View style={[styles.zbir, pregled.van > 0 && styles.zbirVan]}>
-              <DefaultText style={styles.zbirNaziv}>
+              <DefaultText
+                style={[styles.zbirNaziv, pregled.van > 0 && styles.crvenTekst]}
+              >
                 Van procesa i pauza
               </DefaultText>
-              <DefaultText style={styles.zbirVrednost}>
+              <DefaultText
+                style={[styles.zbirVrednost, pregled.van > 0 && styles.crvenTekst]}
+              >
                 {formatTrajanje(pregled.van)}
               </DefaultText>
             </View>
@@ -212,7 +222,9 @@ const KrajRadnogVremena = () => {
         </View>
 
         {/* 2. What was done today */}
-        <DefaultText style={styles.sekcija}>Danas urađeno</DefaultText>
+        <DefaultText style={[styles.sekcija, { marginTop: 0 }]}>
+          Danas urađeno
+        </DefaultText>
         {radnik.pauza && (
           <View style={styles.upozorenje}>
             <DefaultText style={styles.upozorenjeTxt}>
@@ -221,11 +233,18 @@ const KrajRadnogVremena = () => {
             </DefaultText>
           </View>
         )}
-        {uToku && (
+        {uToku.length > 0 && (
           <View style={styles.upozorenje}>
             <DefaultText style={styles.upozorenjeTxt}>
-              Proces u toku: {uToku.sirovinaIme} - {uToku.taskIme}. Biće
-              završen sa količinom 0 kada završite radno vreme.
+              {uToku.length === 1 ? "Nezavršen proces: " : "Nezavršeni procesi: "}
+              {uToku
+                .map(
+                  (t) =>
+                    `${t.sirovinaIme} - ${t.taskIme}${t.rucnoPauziran ? " (pauziran)" : ""}`,
+                )
+                .join(", ")}
+              . {uToku.length === 1 ? "Biće završen" : "Biće završeni"} sa
+              količinom 0 kada završite radno vreme.
             </DefaultText>
           </View>
         )}
@@ -243,7 +262,9 @@ const KrajRadnogVremena = () => {
               </DefaultText>
             </View>
             <DefaultText style={styles.kolicina}>
-              Količina: {z.kolicina} kom
+              {z.nacinUnosa === "prostor"
+                ? `Prostor: ${z.prostor || "-"}`
+                : `Količina: ${z.kolicina} kom`}
               {z.pauzaSekundi > 0
                 ? `   ·   pauza tokom procesa: ${formatTrajanje(z.pauzaSekundi)} (ne računa se)`
                 : ""}
@@ -272,7 +293,7 @@ const KrajRadnogVremena = () => {
         ))}
 
         {/* Pauses */}
-        <DefaultText style={[styles.sekcija, { marginTop: 25 }]}>
+        <DefaultText style={styles.sekcija}>
           Pauze
         </DefaultText>
         {pregled.pauze.length === 0 ? (
@@ -281,7 +302,7 @@ const KrajRadnogVremena = () => {
           <View style={[styles.kartica, styles.pauzeKartica]}>
             {pregled.pauze.map((p, i) => (
               <View key={`${p.odMs}-${i}`} style={styles.pauzaRed}>
-                <DefaultText style={styles.procesIme}>
+                <DefaultText style={[styles.procesIme, styles.zlatanTekst]}>
                   Pauza {i + 1}
                   {p.uToku ? " (u toku)" : ""}
                 </DefaultText>
@@ -291,7 +312,9 @@ const KrajRadnogVremena = () => {
               </View>
             ))}
             <View style={[styles.pauzaRed, styles.pauzaUkupno]}>
-              <DefaultText style={styles.procesIme}>Ukupno</DefaultText>
+              <DefaultText style={[styles.procesIme, styles.zlatanTekst]}>
+                Ukupno
+              </DefaultText>
               <DefaultText style={styles.pauzaTrajanje}>
                 {formatTrajanje(pregled.naPauzi)}
               </DefaultText>
@@ -300,14 +323,13 @@ const KrajRadnogVremena = () => {
         )}
 
         {/* 3. HACCP */}
-        <DefaultText style={[styles.sekcija, { marginTop: 25 }]}>
+        <DefaultText style={styles.sekcija}>
           HACCP
         </DefaultText>
         <View style={styles.haccpKartica}>
-          <Dropdown
+          <PadajuciMeni
             label="HACCP dokumentacija"
             placeholder="Odaberite..."
-            labelStyle={styles.label}
             options={HACCP_OPCIJE}
             selectedValue={haccp}
             onValueChange={(v) => {
@@ -324,8 +346,7 @@ const KrajRadnogVremena = () => {
                   styles.komentar,
                   greska !== "" &&
                     !komentar.trim() && {
-                      borderColor: Colors.lightRed,
-                      borderWidth: 2,
+                      borderColor: boje.crvena,
                     },
                 ]}
                 value={komentar}
@@ -334,7 +355,7 @@ const KrajRadnogVremena = () => {
                   setGreska("");
                 }}
                 placeholder="Obavezno polje"
-                placeholderTextColor="grey"
+                placeholderTextColor={boje.tekstSporedni}
                 multiline={true}
               />
             </>
@@ -345,46 +366,25 @@ const KrajRadnogVremena = () => {
         </View>
 
         {/* 4. Finish */}
-        <Pressable
-          style={[styles.zavrsiBtn, !spremno && styles.zavrsiBtnSiv]}
+        <Dugme
+          naslov="Završi radno vreme"
+          varijanta="opasno"
+          veliko
+          onemoguceno={!spremno}
           onPress={proveri}
-        >
-          <DefaultText style={styles.zavrsiTxt}>Završi</DefaultText>
-        </Pressable>
+          style={styles.zavrsiBtn}
+        />
       </ScrollView>
 
       {/* Confirmation */}
-      <FiksniModal visible={potvrda} onRequestClose={() => setPotvrda(false)}>
-        <View style={styles.potvrdaBox}>
-          <DefaultText style={styles.potvrdaTxt}>
-            Jeste li sigurni da želite da završite radno vreme za:
-          </DefaultText>
-          <DefaultText style={styles.potvrdaIme}>{radnik.ime}?</DefaultText>
-          <View style={styles.potvrdaDugmici}>
-            <Pressable
-              style={[
-                styles.potvrdaBtn,
-                { backgroundColor: Colors.lightRed, borderColor: Colors.darkRed },
-              ]}
-              onPress={zavrsi}
-            >
-              <DefaultText style={styles.potvrdaBtnTxt}>Da</DefaultText>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.potvrdaBtn,
-                {
-                  backgroundColor: Colors.lightGreen,
-                  borderColor: Colors.darkBlue,
-                },
-              ]}
-              onPress={() => setPotvrda(false)}
-            >
-              <DefaultText style={styles.potvrdaBtnTxt}>Ne</DefaultText>
-            </Pressable>
-          </View>
-        </View>
-      </FiksniModal>
+      <PotvrdaModal
+        visible={potvrda}
+        pitanje="Jeste li sigurni da želite da završite radno vreme za:"
+        ime={`${radnik.ime}?`}
+        daVarijanta="opasno"
+        onDa={zavrsi}
+        onNe={() => setPotvrda(false)}
+      />
       <SlanjeModal visible={slanje} />
     </View>
   );
@@ -395,110 +395,134 @@ export default KrajRadnogVremena;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: boje.pozadina,
   },
   zaglavlje: {
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 20,
+    backgroundColor: boje.plavaSvetla,
+    borderRadius: radijus.l,
     borderWidth: 1,
-    borderColor: Colors.darkBlue,
-    padding: 20,
-    marginBottom: 20,
+    borderColor: boje.plavaIvica,
+    padding: razmak.xl,
+    marginBottom: razmak.xl,
+    ...senka,
   },
   ime: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: Colors.darkBlue,
-    marginBottom: 5,
+    fontSize: font.naslov,
+    fontWeight: "700",
+    color: boje.navy,
   },
   info: {
-    fontSize: 18,
-    color: Colors.darkBlue,
+    fontSize: font.telo,
+    color: boje.primarna,
+    marginTop: razmak.xs,
   },
   zbirovi: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: 12,
+    gap: razmak.m,
+    marginTop: razmak.l,
   },
   zbir: {
-    backgroundColor: "white",
-    borderRadius: 12,
+    flex: 1,
+    backgroundColor: boje.povrsina,
     borderWidth: 1,
-    borderColor: Colors.blue,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    marginRight: 10,
-    marginTop: 8,
-    minWidth: 170,
+    borderColor: boje.plavaIvica,
+    borderRadius: radijus.m,
+    paddingVertical: razmak.l,
+    paddingHorizontal: razmak.l,
   },
   zbirPauza: {
-    backgroundColor: "#FFF4B8",
-    borderColor: "#D4B13F",
+    backgroundColor: boje.pauzaSvetla,
+    borderColor: boje.pauzaIvica,
   },
   zbirVan: {
-    backgroundColor: "#FFF1D6",
-    borderColor: "#C77700",
+    backgroundColor: boje.crvenaSvetla,
+    borderColor: boje.crvenaIvica,
   },
   zbirNaziv: {
-    fontSize: 15,
-    color: Colors.darkBlue,
+    fontSize: font.mali + 2,
+    fontWeight: "600",
+    color: boje.tekstSporedni,
   },
   zbirVrednost: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: Colors.darkBlue,
+    fontSize: font.naslov,
+    fontWeight: "700",
+    color: boje.navy,
+    marginTop: razmak.xs,
+    fontVariant: ["tabular-nums"],
+  },
+  zbirUkupno: {
+    backgroundColor: boje.primarna,
+    borderColor: boje.primarnaPritisnuta,
+  },
+  zbirProcesi: {
+    backgroundColor: boje.zelenaSvetla,
+    borderColor: boje.zelenaIvica,
+  },
+  naTamnoj: {
+    color: boje.naPrimarnoj,
+  },
+  zelenTekst: {
+    color: boje.zelenaTekst,
+  },
+  zlatanTekst: {
+    color: boje.pauzaTekst,
+  },
+  crvenTekst: {
+    color: boje.crvenaTekst,
   },
   pauzeKartica: {
-    backgroundColor: "#FFFBE6",
-    borderColor: "#D4B13F",
+    backgroundColor: boje.pauzaSvetla,
+    borderColor: boje.pauzaIvica,
   },
   pauzaRed: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 4,
+    paddingVertical: razmak.s,
   },
   pauzaUkupno: {
     borderTopWidth: 1,
-    borderTopColor: "#D4B13F",
-    marginTop: 6,
-    paddingTop: 8,
+    borderTopColor: boje.pauzaIvica,
+    marginTop: razmak.s,
+    paddingTop: razmak.m,
   },
   pauzaTrajanje: {
-    fontSize: 17,
-    fontWeight: "bold",
-    color: "#5C4A00",
+    fontSize: font.veliki,
+    fontWeight: "700",
+    color: boje.pauzaTekst,
+    fontVariant: ["tabular-nums"],
   },
   sekcija: {
-    fontSize: 22,
-    fontWeight: "600",
-    color: Colors.darkBlue,
-    marginBottom: 10,
+    fontSize: font.podnaslov,
+    fontWeight: "700",
+    color: boje.primarna,
+    marginTop: razmak.xl,
+    marginBottom: razmak.m,
   },
   upozorenje: {
-    backgroundColor: "#FFF1D6",
-    borderColor: "#C77700",
+    backgroundColor: boje.upozorenjeSvetla,
+    borderColor: boje.upozorenjeIvica,
     borderWidth: 1,
-    borderRadius: 15,
-    padding: 15,
-    marginBottom: 10,
+    borderRadius: radijus.m,
+    padding: razmak.l,
+    marginBottom: razmak.m,
   },
   upozorenjeTxt: {
-    fontSize: 16,
-    color: "#7A4A00",
+    fontSize: font.telo,
+    color: boje.upozorenjeTekst,
   },
   prazno: {
-    fontSize: 18,
-    color: "grey",
-    marginBottom: 10,
+    fontSize: font.telo,
+    color: boje.tekstSporedni,
+    marginBottom: razmak.m,
   },
   kartica: {
-    backgroundColor: "white",
-    borderRadius: 15,
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.m,
     borderWidth: 1,
-    borderColor: Colors.blue,
-    padding: 15,
-    marginBottom: 10,
+    borderColor: boje.plavaIvica,
+    padding: razmak.l + 4,
+    marginBottom: razmak.m,
   },
   karticaZaglavlje: {
     flexDirection: "row",
@@ -507,119 +531,77 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   proizvod: {
-    fontSize: 20,
-    fontWeight: "600",
+    fontSize: font.veliki + 2,
+    fontWeight: "700",
+    color: boje.navy,
   },
   vreme: {
-    fontSize: 16,
-    color: Colors.darkBlue,
+    fontSize: font.telo,
+    color: boje.primarna,
+    fontVariant: ["tabular-nums"],
   },
   kolicina: {
-    fontSize: 16,
-    marginTop: 4,
-    marginBottom: 6,
+    fontSize: font.telo,
+    color: boje.zelenaTekst,
+    marginTop: razmak.xs,
+    marginBottom: razmak.s,
   },
   procesRed: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 4,
-    paddingLeft: 10,
-    borderLeftWidth: 3,
-    borderLeftColor: Colors.lightBlue,
-    marginTop: 4,
+    paddingVertical: razmak.s,
+    paddingLeft: razmak.m,
+    borderLeftWidth: 4,
+    borderLeftColor: boje.zelena,
+    backgroundColor: boje.aktivnoSvetla,
+    borderTopRightRadius: radijus.s,
+    borderBottomRightRadius: radijus.s,
+    paddingRight: razmak.m,
+    marginTop: razmak.s,
   },
   procesIme: {
-    fontSize: 17,
+    fontSize: font.telo,
+    fontWeight: "500",
   },
   efikasnost: {
-    fontSize: 17,
-    fontWeight: "bold",
+    fontSize: font.veliki,
+    fontWeight: "700",
   },
   haccpKartica: {
-    backgroundColor: "white",
-    borderRadius: 15,
+    backgroundColor: boje.povrsina,
+    borderRadius: radijus.m,
     borderWidth: 1,
-    borderColor: Colors.blue,
-    padding: 15,
+    borderColor: boje.plavaIvica,
+    padding: razmak.xl,
   },
   label: {
-    fontSize: 16,
-    color: "black",
-    marginLeft: 5,
+    fontSize: font.telo,
+    fontWeight: "600",
+    color: boje.primarna,
   },
   komentar: {
-    backgroundColor: "white",
-    minHeight: 110,
-    borderRadius: 10,
-    borderWidth: 1.1,
-    borderColor: Colors.darkBlue,
-    marginTop: 8,
-    marginBottom: 10,
-    padding: 15,
-    fontSize: 16,
+    backgroundColor: boje.povrsina,
+    minHeight: 130,
+    borderRadius: radijus.m,
+    borderWidth: 1,
+    borderColor: boje.ivicaJaka,
+    marginTop: razmak.s,
+    marginBottom: razmak.s,
+    padding: razmak.l,
+    fontSize: font.veliki,
     textAlignVertical: "top",
-    color: "black",
+    color: boje.tekst,
   },
   greska: {
-    color: Colors.lightRed,
-    fontSize: 16,
-    fontWeight: "600",
-    marginTop: 5,
+    color: boje.crvena,
+    fontSize: font.telo,
+    fontWeight: "700",
+    marginTop: razmak.s,
   },
   zavrsiBtn: {
-    marginTop: 25,
+    marginTop: razmak.xxl,
     alignSelf: "center",
-    backgroundColor: Colors.lightRed,
-    borderColor: Colors.darkRed,
-    borderWidth: 1,
-    borderRadius: 15,
-    paddingVertical: 18,
-    paddingHorizontal: 80,
-  },
-  zavrsiBtnSiv: {
-    backgroundColor: "lightgray",
-    borderColor: "grey",
-  },
-  zavrsiTxt: {
-    fontSize: 22,
-    fontWeight: "600",
-    color: Colors.white,
-  },
-  potvrdaBox: {
-    width: "60%",
-    backgroundColor: Colors.lightBlue,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: Colors.darkBlue,
-    paddingVertical: 50,
-    paddingHorizontal: 30,
-    alignItems: "center",
-  },
-  potvrdaTxt: {
-    fontSize: 26,
-    textAlign: "center",
-  },
-  potvrdaIme: {
-    fontSize: 36,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginTop: 10,
-  },
-  potvrdaDugmici: {
-    flexDirection: "row",
-    justifyContent: "space-evenly",
-    width: "100%",
-    marginTop: 35,
-  },
-  potvrdaBtn: {
-    paddingVertical: 18,
-    paddingHorizontal: 50,
-    borderRadius: 15,
-    borderWidth: 1,
-  },
-  potvrdaBtnTxt: {
-    fontSize: 20,
-    fontWeight: "500",
+    minWidth: "50%",
   },
 });
