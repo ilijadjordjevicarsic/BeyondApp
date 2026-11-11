@@ -6,8 +6,9 @@
 // Blue and white, based on the official Sri Chinmoy websites
 // (srichinmoycentre.org sky, srichinmoyraces.org royal/navy, peacerun.org ink/red).
 // Saturation sits between the bright and the softened versions: clearly blue, never neon.
-// Green, the pastel-yellow pause and the light tints are the lively ones from
-// the first redesign; the blues, red and text come from the palette above.
+// Green from the original palette returns for start / confirm, and the original
+// amber returns for pause, refined into a true gold (less orange, no brown cast)
+// that pairs with navy ink: blue and gold.
 // Always pair a fill with its "na*" token for text and icons.
 
 export const boje = {
@@ -16,19 +17,19 @@ export const boje = {
   primarna: "#2A62B0", // main buttons (Sačuvaj, Dalje), selected tab, links
   primarnaPritisnuta: "#22508F",
   nebo: "#A8D6F2", // clear sky: header, highlights, selected chips
-  neboPritisnuto: "#1693e1",
+  neboPritisnuto: "#92CAEC",
   plava: "#2F99D0", // accent: progress bars, focus rings (not for small text)
-  plavaSvetla: "#E8F2FC", // soft fills, selected rows
+  plavaSvetla: "#EAF2FC", // soft fills, selected rows
   plavaSrednja: "#D2E5F7",
   plavaIvica: "#B4D3EF",
   bela: "#FFFFFF",
 
   // Green from the original palette: start / confirm / running
-  zelena: "#2E9E5B", // original #23915F, deepened a hair so white text passes AA
-  zelenaPritisnuta: "#247D48",
-  zelenaSvetla: "#E4F4EA",
-  zelenaIvica: "#BFE5CD",
-  zelenaTekst: "#247D48", // green text on white or zelenaSvetla
+  zelena: "#39a94d", // original #23915F, deepened a hair so white text passes AA
+  zelenaPritisnuta: "#368c14",
+  zelenaSvetla: "#EBF6F0",
+  zelenaIvica: "#C5E5D3",
+  zelenaTekst: "#196e0f", // green text on white or zelenaSvetla
 
   // Surfaces and text
   pozadina: "#F4F9FD", // screen background, blue-white
@@ -44,26 +45,26 @@ export const boje = {
   naZaglavlju: "#132A4E",
 
   // Process states
-  aktivno: "#2E9E5B", // running: dot, stripe, timer text (matches the Start button)
-  aktivnoSvetla: "#E4F4EA", // running row background
-  pauza: "#F7D774", // gold: pause button, stripe, dot, "Pauzirano" pill (original #C0842F)
-  pauzaPritisnuta: "#EBC655",
-  pauzaSvetla: "#FFF6D9", // row / card while paused
-  pauzaIvica: "#E2C25A",
-  pauzaTekst: "#5C4700", // gold text on white or pauzaSvetla
+  aktivno: "#1E8456", // running: dot, stripe, timer text (matches the Start button)
+  aktivnoSvetla: "#F1F9F5", // running row background
+  pauza: "#f4d07c", // gold: pause button, stripe, dot, "Pauzirano" pill (original #C0842F)
+  pauzaPritisnuta: "#e3b542",
+  pauzaSvetla: "#ffedd6", // row / card while paused
+  pauzaIvica: "#ffdf86",
+  pauzaTekst: "#4e3500", // gold text on white or pauzaSvetla
 
   // End / stop / errors
   crvena: "#cf2323",
   crvenaPritisnuta: "#9A303A",
-  crvenaSvetla: "#FBE9E9",
+  crvenaSvetla: "#FCEFF0",
   crvenaSrednja: "#F6DCDF",
   crvenaIvica: "#EEC7CB",
   crvenaTekst: "#B33A45",
 
   // Warning: same gold family as pause, lighter
-  upozorenjeSvetla: "#FFF1D6",
-  upozorenjeIvica: "#E0A93B",
-  upozorenjeTekst: "#7A4A00",
+  upozorenjeSvetla: "#FDF8EC",
+  upozorenjeIvica: "#F0E0B6",
+  upozorenjeTekst: "#855F10",
 
   onemoguceno: "#EDF2F7",
   onemogucenoTekst: "#8D9AAE",
@@ -71,7 +72,7 @@ export const boje = {
   // Text and icons on fills
   naPrimarnoj: "#FFFFFF",
   naZelenoj: "#FFFFFF",
-  naPauzi: "#5C4700", // navy ink on gold, never white
+  naPauzi: "#132A4E", // navy ink on gold, never white
   naCrvenoj: "#FFFFFF",
 
   // Depth and focus
