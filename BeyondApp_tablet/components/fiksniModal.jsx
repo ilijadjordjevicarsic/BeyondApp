@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Modal,
+  View,
+  Pressable,
+  Keyboard,
+  TextInput,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
+
+// Modal whose size does NOT change when the keyboard opens.
+//
+// Android shrinks a modal's window when the keyboard opens, so layouts in %
+// shrink with it. Here everything is laid out in a frame with the fixed
+// screen size instead. When the keyboard opens, the content slides up (without
+// resizing) just enough to keep the focused input visible.
+//
+// props: visible, onRequestClose, onBackdropPress, pozadina (backdrop color),
+//        animationType, children (the popup box, centered)
+const FiksniModal = ({
+  visible,
+  onRequestClose,
+  onBackdropPress,
+  pozadina = "rgba(0, 0, 0, 0.4)",
+  animationType = "fade",
+  children,
+}) => {
+  const { width, height } = useWindowDimensions();
+  const [pomeraj, setPomeraj] = useState(0);
+  const pomerajRef = useRef(0);
+
+  const postaviPomeraj = (v) => {
+    pomerajRef.current = v;
+    setPomeraj(v);
+  };
+
+  useEffect(() => {
+    if (!visible) {
+      postaviPomeraj(0);
+      return;
+    }
+    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
+      // Only measure from the unshifted position
+      if (pomerajRef.current !== 0) return;
+      const input = TextInput.State.currentlyFocusedInput();
+      if (!input?.measureInWindow) return;
+      const vrhTastature = height - e.endCoordinates.height;
+      input.measureInWindow((x, y, w, h) => {
+        postaviPomeraj(Math.max(0, y + h + 20 - vrhTastature));
+      });
+    });
+    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
+      postaviPomeraj(0);
+      // Android keeps the input focused after the keyboard is closed with the
+      // back button, and then tapping it doesn't reopen the keyboard.
+      // Blurring it makes the next tap always open the keyboard again.
+      const input = TextInput.State.currentlyFocusedInput();
+      if (input) TextInput.State.blurTextInput(input);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [visible, height]);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent={true}
+      animationType={animationType}
+      statusBarTranslucent={true}
+      onRequestClose={onRequestClose ?? (() => {})}
+    >
+      <View
+        style={[
+          styles.okvir,
+          { width, height, backgroundColor: pozadina },
+        ]}
+      >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onBackdropPress}
+          disabled={!onBackdropPress}
+        />
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.sadrzaj,
+            { width, height, transform: [{ translateY: -pomeraj }] },
+          ]}
+        >
+          {children}
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+export default FiksniModal;
+
+const styles = StyleSheet.create({
+  okvir: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+  },
+  sadrzaj: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+});

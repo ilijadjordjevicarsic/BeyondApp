@@ -42,4 +42,23 @@ const useLocation = () => {
   return { latitude, longitude, errorMessage, errorExists, getUserLocation };
 };
 
+// Calls getUserLocation and always returns a readable address string, even if
+// permission is denied, GPS fails, or no address is found.
+export async function procitajAdresuSigurno(getUserLocation) {
+  try {
+    const resolve = await getUserLocation();
+    if (!Array.isArray(resolve) || resolve.length === 0)
+      return "Nepoznata adresa";
+    const a = resolve[0];
+    return (
+      a.formattedAddress ||
+      [a.street, a.streetNumber, a.city].filter(Boolean).join(" ") ||
+      "Nepoznata adresa"
+    );
+  } catch (err) {
+    console.warn("Greška pri čitanju lokacije: ", err);
+    return "Nepoznata adresa";
+  }
+}
+
 export default useLocation;

@@ -5,6 +5,7 @@ import {
   ScrollView,
   Text,
   Pressable,
+  BackHandler,
 } from "react-native";
 import Dropdown from "react-native-input-select";
 import lokacije from "../db/transportLocations";
@@ -15,65 +16,98 @@ import useLocation from "../hooks/useLocation";
 import { ACTIONS, useStateContext } from "../db/state";
 import { router } from "expo-router";
 import { useNavigation } from "expo-router";
+import { posalji, javiAkoNijePoslato } from "../db/redSlanja";
+import { vremeHMS } from "../db/izvestaj";
+import SlanjeModal from "../components/slanjeModal";
 
 const KomTransport = () => {
   const navigation = useNavigation();
   const { state, dispatch } = useStateContext();
-  const [finalnaLokacija, setFinalnaLokacija] = useState("");
-  const [firma, setFirma] = useState("");
-  const [faktura, setFaktura] = useState("");
-  const [vrednostFakture, setVrednostFakture] = useState("");
+  // A transport already started (also after the app was closed / crashed and
+  // reopened: the state is saved on the device) continues where it was
+  const zapocet = state.transport || null;
+  const [finalnaLokacija, setFinalnaLokacija] = useState(
+    zapocet?.odabranaLokacija ?? "",
+  );
+  const [auto, setAuto] = useState("");
+  const [drugiAuto, setDrugiAuto] = useState("");
   const [drugaLokacija, setDrugaLokacija] = useState("");
   const [napomena, setNapomena] = useState("");
-  const [km, setKm] = useState(0);
+  const [km, setKm] = useState(zapocet?.kmPocetak ?? 0);
   const [kmKraj, setKmKraj] = useState("");
-  const [zapoceto, setZapoceto] = useState(false);
-  const [procitanaAdresa, setProcitanaAdresa] = useState(false);
+  const [zapoceto, setZapoceto] = useState(!!zapocet);
+  const [procitanaAdresa, setProcitanaAdresa] = useState(!!zapocet);
   const [btnClicked, setBtnClicked] = useState(false);
   const { latitude, longitude, getUserLocation } = useLocation();
+  const [komentar, setKomentar] = useState("");
+  const [slanje, setSlanje] = useState(false);
+
+  // Returns a readable address, or a fallback if location/geocoding failed
+  const procitajAdresu = (resolve) => {
+    if (!Array.isArray(resolve) || resolve.length === 0)
+      return "Nepoznata adresa";
+    const a = resolve[0];
+    return (
+      a.formattedAddress ||
+      [a.street, a.streetNumber, a.city].filter(Boolean).join(" ") ||
+      "Nepoznata adresa"
+    );
+  };
 
   const unesi = async () => {
-    await getUserLocation().then((resolve) => {
-      //Dispatch the action
-      let action = {
-        type: ACTIONS.TRANSPORT_END,
-        data: {
-          zavrsnaLokacija: resolve[0].formattedAddress,
-          kmKraj: kmKraj,
-          napomena: napomena,
-        },
-      };
-      dispatch(action);
-      //Reset the values
-      setDrugaLokacija("");
-      setFaktura("");
-      setFirma("");
-      setKm("");
-      setKmKraj("");
-      setNapomena("");
-      setVrednostFakture("");
-      setFinalnaLokacija("");
-      setZapoceto(false);
-      setProcitanaAdresa(false);
-      setBtnClicked(false);
+    setSlanje(true);
+    let resolve = null;
+    try {
+      resolve = await getUserLocation();
+    } catch (err) {
+      console.warn("Greška pri čitanju lokacije: ", err);
+    }
+    const podaci = {
+      trenutniRadnik: state.trenutniRadnik,
+      transport: {
+        ...state.transport,
+        zavrsnaLokacija: procitajAdresu(resolve),
+        kmKraj: kmKraj,
+        napomena: napomena,
+        kraj_transporta: vremeHMS(),
+      },
+    };
 
-      //Gp back
-      // router.dismissAll();
-      router.replace("/komercijalistaPage");
-    });
+    // Stored on the device first, then sent (max 10s wait with the
+    // "Slanje podataka" popup); if there's no internet it's sent later
+    const rezultat = await posalji("transport", podaci);
+    setSlanje(false);
+    javiAkoNijePoslato(rezultat);
+
+    dispatch({ type: ACTIONS.TRANSPORT_END });
+    //Reset the values
+    setDrugaLokacija("");
+    setDrugiAuto("");
+    setAuto("");
+    setKm("");
+    setKmKraj("");
+    setNapomena("");
+    setFinalnaLokacija("");
+    setZapoceto(false);
+    setProcitanaAdresa(false);
+    setBtnClicked(false);
+    setKomentar("");
+    //Gp back
+    // router.dismissAll();
+    router.replace("/komercijalistaPage");
   };
 
   useEffect(() => {
     if (zapoceto) {
       if (finalnaLokacija == "0")
         navigation.setOptions({
-          headerTitle: `Započet transport ka ${drugaLokacija}, faktura br. ${faktura}`,
+          headerTitle: `Započet transport ka ${drugaLokacija}`,
           gestureEnabled: false,
           headerBackVisible: false,
         });
       else
         navigation.setOptions({
-          headerTitle: `Započet transport ka ${finalnaLokacija}, faktura br. ${faktura}`,
+          headerTitle: `Započet transport ka ${finalnaLokacija}`,
           gestureEnabled: false,
           headerBackVisible: false,
         });
@@ -95,24 +129,26 @@ const KomTransport = () => {
 
   const zapocni = async () => {
     setZapoceto(true);
-    let temp = await getUserLocation().then((resolve) => {
-      setProcitanaAdresa(true);
-      console.warn("Procitana je adresa");
-      let tempLok = finalnaLokacija;
-      if (finalnaLokacija == "0") tempLok = drugaLokacija;
-      let action = {
-        type: ACTIONS.TRANSPORT_START,
-        data: {
-          pocetnaAdresa: resolve[0].formattedAddress,
-          faktura: faktura,
-          vrednostFakture: vrednostFakture,
-          firma: firma,
-          odabranaLokacija: tempLok,
-          kmPocetak: km,
-        },
-      };
-      dispatch(action);
-    });
+    let resolve = null;
+    try {
+      resolve = await getUserLocation();
+    } catch (err) {
+      console.warn("Greška pri čitanju lokacije: ", err);
+    }
+    setProcitanaAdresa(true);
+    let tempLok = finalnaLokacija;
+    if (finalnaLokacija == "0") tempLok = drugaLokacija;
+    let action = {
+      type: ACTIONS.TRANSPORT_START,
+      data: {
+        pocetnaAdresa: procitajAdresu(resolve),
+        auto: auto == "Ostalo" ? drugiAuto : auto,
+        odabranaLokacija: tempLok,
+        kmPocetak: km,
+        komentar: komentar,
+      },
+    };
+    dispatch(action);
   };
   return (
     <View
@@ -125,18 +161,31 @@ const KomTransport = () => {
         {!zapoceto && (
           <>
             <Dropdown
-              label="Firma"
+              label="Vozilo"
               placeholder=""
               labelStyle={styles.label}
               options={[
-                { label: "Beyond d.o.o.", value: "BeyondDOO" },
-                { label: "Beyond p.r.", value: "BeyondPR" },
-                { label: "SuperFood", value: "SuperFood" },
+                { label: "T5", value: "T5" },
+                { label: "Ford Connect", value: "FordConnect" },
+                { label: "Doblo", value: "Doblo" },
+                { label: "S Max", value: "SMax" },
+                { label: "Punto", value: "Punto" },
+                { label: "Ostalo", value: "Ostalo" },
               ]}
-              selectedValue={firma}
-              onValueChange={(item) => setFirma(item)}
+              selectedValue={auto}
+              onValueChange={(item) => setAuto(item)}
               // isSearchable
             ></Dropdown>
+            {auto == "Ostalo" && (
+              <>
+                <Text style={styles.label}>Unesite marku auta</Text>
+                <TextInput
+                  style={styles.txtInput}
+                  value={drugiAuto}
+                  onChangeText={setDrugiAuto}
+                ></TextInput>
+              </>
+            )}
             <Dropdown
               label="Lokacija"
               placeholder=""
@@ -169,37 +218,33 @@ const KomTransport = () => {
                 ></TextInput>
               </>
             )}
-            <Text style={styles.label}>Faktura</Text>
-            <TextInput
-              style={styles.txtInput}
-              value={faktura}
-              onChangeText={setFaktura}
-            ></TextInput>
 
-            <Text style={styles.label}>Vrednost fakture</Text>
-            <TextInput
-              style={styles.txtInput}
-              value={vrednostFakture}
-              keyboardType="numeric"
-              onChangeText={setVrednostFakture}
-            ></TextInput>
             <Text style={styles.label}>
               Kilometraža na kolima pre početka puta:
             </Text>
             <TextInput
               style={styles.txtInput}
-              value={km}
+              value={km ? String(km) : ""}
               keyboardType="numeric"
               onChangeText={(value) => setKm(Number(value))}
             ></TextInput>
+
+            <Text style={styles.label}>Komentar</Text>
+            <TextInput
+              style={[
+                styles.txtInput,
+                { height: 200, textAlignVertical: "top" },
+              ]}
+              value={komentar}
+              onChangeText={setKomentar}
+            ></TextInput>
+
             <Pressable
               style={styles.btn}
               onPress={() => {
                 if (
-                  firma == "" ||
                   finalnaLokacija == "" ||
-                  faktura == "" ||
-                  vrednostFakture == "0" ||
+                  (auto == "" && drugiAuto == "") ||
                   (finalnaLokacija == "0" && drugaLokacija == "") ||
                   km == 0
                 ) {
@@ -252,20 +297,24 @@ const KomTransport = () => {
                   if (Number(kmKraj) < Number(km))
                     Alert.alert(
                       "Greška",
-                      `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`
+                      `Kilometraža mora biti veća od unete kilometraže na početku puta: ${km}km`,
                     );
                   else if (Number(kmKraj) <= 0)
                     Alert.alert(
                       "Greška",
-                      "Unesite ispravnu završnu kilometražu"
+                      "Unesite ispravnu završnu kilometražu",
                     );
                   else if (!procitanaAdresa)
                     Alert.alert(
                       "Pažnja!",
-                      "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
+                      "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!",
                     );
-                  else unesi();
-                  if (procitanaAdresa) setBtnClicked(true);
+                  else {
+                    // Only lock the button when actually sending, not after
+                    // a validation error
+                    setBtnClicked(true);
+                    unesi();
+                  }
                 }
               }}
             >
@@ -282,6 +331,7 @@ const KomTransport = () => {
           </>
         )}
       </ScrollView>
+      <SlanjeModal visible={slanje} />
     </View>
   );
 };

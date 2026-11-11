@@ -1,24 +1,39 @@
-import { View, StyleSheet, Pressable } from "react-native";
-import { ACTIONS, useStateContext } from "../db/state";
+import { View, StyleSheet, Pressable, Alert } from "react-native";
+import {
+  ACTIONS,
+  useStateContext,
+  napraviZavrsenuSmenu,
+} from "../db/state";
 import { DefaultText } from "../components/text";
 import { Colors } from "../constants/colors";
 import { router } from "expo-router";
 import { useState, useEffect } from "react";
-import useLocation from "../hooks/useLocation";
+import useLocation, { procitajAdresuSigurno } from "../hooks/useLocation";
+import { posalji, javiAkoNijePoslato } from "../db/redSlanja";
+import SlanjeModal from "../components/slanjeModal";
 
 const KomercijalistaPage = (props) => {
   const { state, dispatch } = useStateContext();
   const { latitude, longitude, getUserLocation } = useLocation();
   const [krajRVBtnClicked, setKrajRVBtnClicked] = useState(true);
+  const [slanje, setSlanje] = useState(false);
+
   const izloguj = async () => {
-    let tempLoc = await getUserLocation();
-    let action = {
-      type: ACTIONS.RV_END,
-      id: state.trenutniRadnik.id,
+    setSlanje(true);
+    const id = state.trenutniRadnik.id;
+    const smena = napraviZavrsenuSmenu(state, {
+      id: id,
       komercijalista: true,
-      zavrsna_lokacija: tempLoc[0].formattedAddress,
-    };
-    dispatch(action);
+      zavrsna_lokacija: await procitajAdresuSigurno(getUserLocation),
+    });
+
+    // Stored on the device first, then sent (max 10s wait with the
+    // "Slanje podataka" popup); if there's no internet it's sent later
+    const rezultat = await posalji("smena", smena);
+    setSlanje(false);
+    javiAkoNijePoslato(rezultat);
+
+    dispatch({ type: ACTIONS.RV_END, id: id });
     router.replace("/");
   };
   useEffect(() => {
@@ -73,6 +88,7 @@ const KomercijalistaPage = (props) => {
           </DefaultText>
         </Pressable>
       </View>
+      <SlanjeModal visible={slanje} />
     </View>
   );
 };

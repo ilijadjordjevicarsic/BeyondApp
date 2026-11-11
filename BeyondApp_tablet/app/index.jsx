@@ -25,22 +25,6 @@ const Home = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [trenutnaOsoba, setTrenutnaOsoba] = useState({});
 
-  async function krajRadnogVremena(radnik_id) {
-    let action = { type: ACTIONS.RV_END, id: radnik_id };
-    let tempTrenutniTask = state.trenutniTaskovi.find(
-      (item) => item.radnikId == radnik_id
-    );
-    if (tempTrenutniTask != undefined) {
-      let actionOther = {
-        type: ACTIONS.TASK_END,
-        trenutniTask: tempTrenutniTask,
-        number: 0,
-      };
-      dispatch(actionOther);
-    }
-    dispatch(action);
-  }
-
   async function noviTask(radnik) {
     let action = { type: ACTIONS.ENTER_TASK, trenutniRadnik: radnik };
     dispatch(action);

@@ -14,57 +14,78 @@ import komAktLokacije from "../db/komercijalneAktivnostiLocations";
 import Dropdown from "react-native-input-select";
 import { ACTIONS } from "../db/state";
 import { useStateContext } from "../db/state";
-import useLocation from "../hooks/useLocation";
+import useLocation, { procitajAdresuSigurno } from "../hooks/useLocation";
 import { router } from "expo-router";
 import { useNavigation } from "expo-router";
 import { BackHandler } from "react-native";
+import { posalji, javiAkoNijePoslato } from "../db/redSlanja";
+import SlanjeModal from "../components/slanjeModal";
+
+// Current time as "hh:mm:ss"
+const trenutnoVreme = () => {
+  const d = new Date();
+  return [d.getHours(), d.getMinutes(), d.getSeconds()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+};
 
 const KomKomAktivnosti = () => {
   const navigation = useNavigation();
   const { state, dispatch } = useStateContext();
-  const [finalnaLokacija, setFinalnaLokacija] = useState("");
+  // An activity already started (also after the app was closed / crashed and
+  // reopened: the state is saved on the device) continues where it was
+  const zapoceta = state.komAktivnosti || null;
+  const [finalnaLokacija, setFinalnaLokacija] = useState(
+    zapoceta?.odabranaLokacija ?? "",
+  );
   const [drugaLokacija, setDrugaLokacija] = useState("");
   const [napomena, setNapomena] = useState("");
-  const [km, setKm] = useState(0);
+  const [km, setKm] = useState(zapoceta?.kmPocetak ?? 0);
   const [kmKraj, setKmKraj] = useState("");
-  const [zapoceto, setZapoceto] = useState(false);
-  const [procitanaAdresa, setProcitanaAdresa] = useState(false);
+  const [zapoceto, setZapoceto] = useState(!!zapoceta);
+  const [procitanaAdresa, setProcitanaAdresa] = useState(!!zapoceta);
   const [btnClicked, setBtnClicked] = useState(false);
   const { latitude, longitude, getUserLocation } = useLocation();
+  const [slanje, setSlanje] = useState(false);
 
   const zapocni = async () => {
     setZapoceto(true);
-    await getUserLocation().then((resolve) => {
-      setProcitanaAdresa(true);
-      console.warn("Adresa je procitana");
-      let tempLok = finalnaLokacija;
-      if (finalnaLokacija == "0") tempLok = drugaLokacija;
-      let action = {
-        type: ACTIONS.KOMAKTIVNOSTI_START,
-        data: {
-          pocetnaAdresa: resolve[0].formattedAddress,
-          odabranaLokacija: tempLok,
-          kmPocetak: km,
-        },
-      };
-      dispatch(action);
-    });
-  };
-
-  const unesi = async () => {
-    let resolve = await getUserLocation();
-    //Dispatch the action
+    const pocetnaAdresa = await procitajAdresuSigurno(getUserLocation);
+    setProcitanaAdresa(true);
+    let tempLok = finalnaLokacija;
+    if (finalnaLokacija == "0") tempLok = drugaLokacija;
     let action = {
-      type: ACTIONS.KOMAKTIVNOSTI_END,
+      type: ACTIONS.KOMAKTIVNOSTI_START,
       data: {
-        zavrsnaLokacija: resolve[0].formattedAddress,
-        kmKraj: kmKraj,
-        napomena: napomena,
+        pocetnaAdresa: pocetnaAdresa,
+        odabranaLokacija: tempLok,
+        kmPocetak: km,
       },
     };
     dispatch(action);
-    console.warn("Sta se ovde desilo?");
-    // console.warn("Unesi fja u komAktivnost, dispatch gotov");
+  };
+
+  const unesi = async () => {
+    setSlanje(true);
+    const zavrsnaLokacija = await procitajAdresuSigurno(getUserLocation);
+    const podaci = {
+      trenutniRadnik: state.trenutniRadnik,
+      komAktivnosti: {
+        ...state.komAktivnosti,
+        zavrsnaLokacija: zavrsnaLokacija,
+        kmKraj: kmKraj,
+        napomena: napomena,
+        kraj_aktivnosti: trenutnoVreme(),
+      },
+    };
+
+    // Stored on the device first, then sent (max 10s wait with the
+    // "Slanje podataka" popup); if there's no internet it's sent later
+    const rezultat = await posalji("aktivnost", podaci);
+    setSlanje(false);
+    javiAkoNijePoslato(rezultat);
+
+    dispatch({ type: ACTIONS.KOMAKTIVNOSTI_END });
     //Reset the values
     setDrugaLokacija("");
     setKm("");
@@ -151,7 +172,7 @@ const KomKomAktivnosti = () => {
           </Text>
           <TextInput
             style={styles.txtInput}
-            value={km}
+            value={km ? String(km) : ""}
             keyboardType="numeric"
             onChangeText={(value) => setKm(Number(value))}
           ></TextInput>
@@ -218,8 +239,12 @@ const KomKomAktivnosti = () => {
                     "Pažnja!",
                     "Podaci se šalju bazi podataka, proverite da je internet uključen, zatim pričekajte koji trenutak pa probajte ponovo!"
                   );
-                else unesi();
-                if (procitanaAdresa) setBtnClicked(true);
+                else {
+                  // Only lock the button when actually sending, not after
+                  // a validation error
+                  setBtnClicked(true);
+                  unesi();
+                }
               }
             }}
           >
@@ -229,6 +254,7 @@ const KomKomAktivnosti = () => {
           </Pressable>
         </ScrollView>
       )}
+      <SlanjeModal visible={slanje} />
     </View>
   );
 };

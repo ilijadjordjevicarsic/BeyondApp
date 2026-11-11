@@ -66,12 +66,6 @@ const radnici = [
     pozadina: "",
   },
   {
-    id: "1009",
-    ime: "Milena",
-    flagI: true,
-    pozadina: "",
-  },
-  {
     id: "1010",
     ime: "Jovana Milenkovic",
     flagI: true,
@@ -92,40 +86,8 @@ const radnici = [
     pozadina: "",
   },
   {
-    id: "2001",
-    ime: "Aleksandar Anđelković",
-    flagI: true,
-    pozadina: "",
-  },
-  {
-    id: "2002",
-    ime: "Mahodara Novica Blagojević",
-    flagI: true,
-    pozadina: "",
-  },
-  {
-    id: "2003",
-    ime: "Martina Tripković",
-    password: "Bg27",
-    komercijalista: true,
-    flagI: true,
-    pozadina: "",
-  },
-  {
-    id: "2004",
-    ime: "Said Rageb Aga",
-    flagI: true,
-    pozadina: "",
-  },
-  {
     id: "4001",
     ime: "Snežana Ludoški",
-    flagI: true,
-    pozadina: "",
-  },
-  {
-    id: "4002",
-    ime: "Milena Ivanović",
     flagI: true,
     pozadina: "",
   },

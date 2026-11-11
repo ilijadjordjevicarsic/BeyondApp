@@ -1,13 +1,9 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useReducer } from "react";
 import radnici from "./radnici";
-import { Timestamp } from "firebase/firestore";
-import {
-  dodajNoviTransport,
-  dodajRadnoVreme,
-  dodajZavrsenTask,
-} from "./backend";
-import { dodajNovuAktivnosti } from "./backend";
+import { vremeHMS, pregledSmene } from "./izvestaj";
+import { ucitajSve, sacuvajStanje } from "./trajno";
+import { pokreniSlanje } from "./redSlanja";
 
 export const ACTIONS = {
   RV_START: "rv_start",
@@ -20,9 +16,54 @@ export const ACTIONS = {
   KOMAKTIVNOSTI_END: "komaktivnosti_end",
   ENTER_TASK: "enter_task",
   CHANGE_LOCATION: "change_location",
+  UCITAJ_STANJE: "ucitaj_stanje",
+  PAUZA_START: "pauza_start",
+  PAUZA_END: "pauza_end",
 };
 
 const StateContext = createContext();
+
+// Builds the finished-shift record that dodajRadnoVreme saves.
+// opcije: { id, komercijalista, zavrsna_lokacija, haccp: { dokumentacija, komentar } }
+export const napraviZavrsenuSmenu = (state, opcije) => {
+  const sada = new Date();
+  const radnik = state.radnici.find((item) => item.id == opcije.id) || {};
+  // Pauses (a pause still in progress ends now) and time totals
+  const pregled = pregledSmene(
+    radnik,
+    (state.zavrseniTaskovi || []).filter((t) => t.radnikId == opcije.id),
+    state.trenutniTaskovi.find((t) => t.radnikId == opcije.id),
+    sada.getTime(),
+  );
+  let osoba = {
+    ...radnik,
+    kraj: vremeHMS(sada),
+    trajanjeSekundi: pregled.ukupno,
+    naProcesimaSekundi: pregled.naProcesima,
+    naPauziSekundi: pregled.naPauzi,
+    vanSekundi: pregled.van,
+    pauze: pregled.pauze.map((p) => ({
+      od: p.od,
+      do: p.do,
+      trajanjeSekundi: p.trajanjeSekundi,
+    })),
+  };
+  // HACCP answer from the end-of-shift report (krajRadnogVremena.jsx)
+  if (opcije.haccp)
+    osoba = {
+      ...osoba,
+      haccp_dokumentacija: opcije.haccp.dokumentacija,
+      haccp_komentar: opcije.haccp.komentar,
+    };
+  if (opcije.komercijalista)
+    osoba = {
+      ...osoba,
+      zavrsna_lokacija: opcije.zavrsna_lokacija,
+      pocetna_lokacija: state.trenutniRadnik?.pocetna_lokacija,
+      komercijalista: true,
+    };
+  return osoba;
+};
 
 export const reducer = (state, action) => {
   switch (action.type) {
@@ -43,6 +84,7 @@ export const reducer = (state, action) => {
             id: osoba.id,
             ime: osoba.ime,
             pocetak: h + ":" + m + ":" + s,
+            pocetakMs: d.getTime(),
           },
         ],
       };
@@ -58,85 +100,77 @@ export const reducer = (state, action) => {
       return temp;
     }
     case ACTIONS.RV_END: {
-      let osoba = state.radnici.find((item) => item.id == action.id);
-      let d = new Date();
-      let h = d.getHours(),
-        m = d.getMinutes(),
-        s = d.getSeconds();
-      if (h < 10) h = "0" + h;
-      if (m < 10) m = "0" + m;
-      if (s < 10) s = "0" + s;
-
-      osoba = {
-        ...osoba,
-        kraj: h + ":" + m + ":" + s,
-      };
-      if (action.komercijalista)
-        osoba = {
-          ...osoba,
-          zavrsna_lokacija: action.zavrsna_lokacija,
-          pocetna_lokacija: state.trenutniRadnik.pocetna_lokacija,
-          komercijalista: true,
-        };
-      dodajRadnoVreme(osoba);
+      // The shift is saved by the screen (napraviZavrsenuSmenu +
+      // dodajRadnoVreme, with the "Slanje podataka" popup); here we only
+      // remove the worker from the current state.
       let temp = state.radnici.filter((item) => item.id !== action.id);
-      let tempState = { ...state, radnici: temp, trenutniRadnik: undefined };
+      let tempState = {
+        ...state,
+        radnici: temp,
+        trenutniRadnik: undefined,
+        // The day's report for this worker is done
+        zavrseniTaskovi: (state.zavrseniTaskovi || []).filter(
+          (item) => item.radnikId != action.id,
+        ),
+      };
       // TODO dodati da se zavrsi proces kada se zavrsi radno vreme
       return tempState;
     }
     case ACTIONS.TASK_START: {
-      state.lastActionResult = null;
-      let flag = 0;
-      if (state.trenutniTaskovi.length !== 0) {
-        flag = 1;
-        state.trenutniTaskovi.map((task) => {
-          if (
-            task.taskId === action.taskId &&
-            task.radnikId === action.radnikId
-          )
-            flag = 0;
-        });
-        if (flag == [0]) {
-          lastActionResult = -1;
-          return state;
-        }
-      }
-      let d = new Date();
-      let h = d.getHours(),
-        m = d.getMinutes(),
-        s = d.getSeconds();
-      if (h < 10) h = "0" + h;
-      if (m < 10) m = "0" + m;
-      if (s < 10) s = "0" + s;
-      let temp = {
+      // One running task per worker; it can contain several processes that
+      // are done at the same time (they share one timer).
+      if (state.trenutniTaskovi.some((t) => t.radnikId === action.radnikId))
+        return state;
+      const sada = new Date();
+      const procesi = action.procesi.map((p) => ({
+        id: String(p.id),
+        ime: p.ime,
+        normativ: Number(p.normativ) || 0,
+        mernaJedinica: p.mernaJedinica || "kom",
+      }));
+      return {
         ...state,
         trenutniTaskovi: [
           ...state.trenutniTaskovi,
           {
+            grupaId: `${action.radnikId}-${sada.getTime()}`,
             radnikId: action.radnikId,
             radnikIme: action.radnikIme,
-            pocetakTaska: h + ":" + m + ":" + s,
-            pocetakSat: h,
-            pocetakMinut: m,
-            taskId: action.taskId,
             sirovinaIme: action.sirovinaIme,
-            taskIme: action.taskIme,
+            kgPoKomadu: Number(action.kgPoKomadu) || 0,
+            procesi: procesi,
+            // Kept for the screens that show a single id/name
+            taskId: procesi[0].id,
+            taskIme: procesi.map((p) => p.ime).join(" + "),
+            pocetakTaska: vremeHMS(sada),
+            pocetakMs: sada.getTime(),
+            // Started while the worker is on a pause: timer waits for its end
+            pauzaOdMs: state.radnici.find((r) => r.id == action.radnikId)
+              ?.pauza
+              ? sada.getTime()
+              : null,
+            pauzeMs: 0,
           },
         ],
       };
-      return temp;
     }
     case ACTIONS.ENTER_TASK: {
       let temp = { ...state, trenutniRadnik: action.trenutniRadnik };
       return temp;
     }
     case ACTIONS.TASK_END: {
-      dodajZavrsenTask(action.trenutniTask, action.number);
-      let temp = state.trenutniTaskovi.filter(
-        (item) => item != action.trenutniTask
-      );
-      let tempState = { ...state, trenutniTaskovi: temp };
-      return tempState;
+      // action.zavrsenTask comes from napraviZavrsenTask (db/izvestaj.js);
+      // the caller also sends it to the database (dodajZavrsenTask).
+      return {
+        ...state,
+        trenutniTaskovi: state.trenutniTaskovi.filter(
+          (item) => item !== action.trenutniTask,
+        ),
+        zavrseniTaskovi: [
+          ...(state.zavrseniTaskovi || []),
+          action.zavrsenTask,
+        ],
+      };
     }
     case ACTIONS.CHANGE_LOCATION: {
       let tempState = { ...state, trenutnaLokacija: action.location };
@@ -160,24 +194,9 @@ export const reducer = (state, action) => {
       return tempState;
     }
     case ACTIONS.TRANSPORT_END: {
-      let d = new Date();
-      let h = d.getHours(),
-        m = d.getMinutes(),
-        s = d.getSeconds();
-      if (h < 10) h = "0" + h;
-      if (m < 10) m = "0" + m;
-      if (s < 10) s = "0" + s;
-      let tempData = {
-        ...state,
-        transport: {
-          ...state.transport,
-          ...action.data,
-          kraj_transporta: h + ":" + m + ":" + s,
-        },
-      };
-      dodajNoviTransport(tempData);
-      tempData = { ...tempData, transport: undefined };
-      return tempData;
+      // The data is sent from komTransport.jsx (so the screen can wait for it
+      // and show a popup); here we only clear the finished transport.
+      return { ...state, transport: undefined };
     }
     case ACTIONS.KOMAKTIVNOSTI_START: {
       let d = new Date();
@@ -197,24 +216,64 @@ export const reducer = (state, action) => {
       return tempState;
     }
     case ACTIONS.KOMAKTIVNOSTI_END: {
-      let d = new Date();
-      let h = d.getHours(),
-        m = d.getMinutes(),
-        s = d.getSeconds();
-      if (h < 10) h = "0" + h;
-      if (m < 10) m = "0" + m;
-      if (s < 10) s = "0" + s;
-      let tempData = {
+      // The data is sent from komKomAktivnosti.jsx (so the screen can wait for
+      // it and show a popup); here we only clear the finished activity.
+      return { ...state, komAktivnosti: undefined };
+    }
+    case ACTIONS.PAUZA_START: {
+      // Worker goes on a break; their running task's timer stops too
+      const sada = new Date();
+      return {
         ...state,
-        komAktivnosti: {
-          ...state.komAktivnosti,
-          ...action.data,
-          kraj_aktivnosti: h + ":" + m + ":" + s,
-        },
+        radnici: state.radnici.map((r) =>
+          r.id == action.id && !r.pauza
+            ? { ...r, pauza: { odMs: sada.getTime(), od: vremeHMS(sada) } }
+            : r,
+        ),
+        trenutniTaskovi: state.trenutniTaskovi.map((t) =>
+          t.radnikId == action.id && !t.pauzaOdMs
+            ? { ...t, pauzaOdMs: sada.getTime() }
+            : t,
+        ),
       };
-      dodajNovuAktivnosti(tempData);
-      tempData = { ...tempData, komAktivnosti: undefined };
-      return tempData;
+    }
+    case ACTIONS.PAUZA_END: {
+      // Break over: saved in the worker's list of pauses, task timer continues
+      const sada = new Date();
+      const ms = sada.getTime();
+      return {
+        ...state,
+        radnici: state.radnici.map((r) =>
+          r.id == action.id && r.pauza
+            ? {
+                ...r,
+                pauza: null,
+                pauze: [
+                  ...(r.pauze || []),
+                  {
+                    odMs: r.pauza.odMs,
+                    doMs: ms,
+                    od: r.pauza.od,
+                    do: vremeHMS(sada),
+                  },
+                ],
+              }
+            : r,
+        ),
+        trenutniTaskovi: state.trenutniTaskovi.map((t) =>
+          t.radnikId == action.id && t.pauzaOdMs
+            ? {
+                ...t,
+                pauzeMs: (t.pauzeMs || 0) + (ms - t.pauzaOdMs),
+                pauzaOdMs: null,
+              }
+            : t,
+        ),
+      };
+    }
+    case ACTIONS.UCITAJ_STANJE: {
+      // State saved on the device before the app was closed (db/trajno.js)
+      return { ...initState, ...action.stanje };
     }
     default:
       throw new Error("Unhandled action type: " + action.type);
@@ -223,6 +282,7 @@ export const reducer = (state, action) => {
 const initState = {
   radnici: [],
   trenutniTaskovi: [],
+  zavrseniTaskovi: [], // finished today, per worker, for the end-of-shift report
   trenutnaLokacija: null,
   lastActionResult: null,
   transport: null,
@@ -231,6 +291,26 @@ const initState = {
 
 const StateManager = (props) => {
   const [state, dispatch] = useReducer(reducer, initState);
+  const [ucitano, setUcitano] = useState(false);
+
+  // On start: load the state saved before the app was closed, and start the
+  // sending queue (retries everything that wasn't sent yet)
+  useEffect(() => {
+    ucitajSve().then((sacuvano) => {
+      if (sacuvano) dispatch({ type: ACTIONS.UCITAJ_STANJE, stanje: sacuvano });
+      setUcitano(true);
+      pokreniSlanje();
+    });
+  }, []);
+
+  // Save every change right away (crash / power loss safe)
+  useEffect(() => {
+    if (ucitano) sacuvajStanje(state);
+  }, [state, ucitano]);
+
+  // Nothing is shown until the saved state is loaded (a split second)
+  if (!ucitano) return null;
+
   return (
     <StateContext.Provider value={{ state, dispatch }}>
       {props.children}

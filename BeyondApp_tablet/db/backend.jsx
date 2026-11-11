@@ -4,10 +4,9 @@ import {
   query,
   where,
   getDocs,
-  getDoc,
   setDoc,
-  addDoc,
   doc,
+  writeBatch,
 } from "firebase/firestore";
 import tasks from "./tasks";
 
@@ -40,139 +39,191 @@ export async function fetchRadnici() {
   }
 }
 
-export async function dodajNoviTransport(data) {
+// Month ("11.2026") and full date ("11.11.2026") of when a record was CREATED,
+// so a record sent later (no internet) still lands on the right day.
+const datumi = (kreiranoMs) => {
+  const d = kreiranoMs ? new Date(kreiranoMs) : new Date();
+  return {
+    mesec: `${d.getMonth() + 1}.${d.getFullYear()}`,
+    dan: `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`,
+  };
+};
+
+// Document with a fixed id (from the sending queue, db/redSlanja.js), so
+// sending the same record again overwrites it instead of creating a duplicate
+const dokument = (putanja, id) =>
+  id ? doc(collection(db, ...putanja), id) : doc(collection(db, ...putanja));
+
+// Writes one record (+ makes sure the month document exists) in one batch
+const upisi = async (mesec, zapisi) => {
+  const batch = writeBatch(db);
+  batch.set(doc(db, "reports", mesec), {}, { merge: true });
+  zapisi.forEach(([ref, podaci]) => batch.set(ref, podaci));
+  await batch.commit();
+  return true;
+};
+
+// The functions below are called by the sending queue (db/redSlanja.js) with
+// (data, id, kreiranoMs) and return true when the database confirmed the write.
+
+export async function dodajNoviTransport(data, id, kreiranoMs) {
   try {
-    let d = new Date();
-    const dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
-    const docRef = addDoc(collection(db, "reports", dateString, "transport"), {
-      radnik_id: data.trenutniRadnik.id,
-      radnik_ime: data.trenutniRadnik.ime,
-      faktura_naziv: data.transport.faktura,
-      faktura_vrednost: data.transport.vrednostFakture,
-      firma: data.transport.firma,
-      pocetak_km_na_kolima: data.transport.kmPocetak,
-      kraj_km_na_kolima: data.transport.kmKraj,
-      napomena: data.transport.napomena,
-      odabranaLokacija: data.transport.odabranaLokacija,
-      pocetak_adresa: data.transport.pocetnaAdresa,
-      kraj_adresa: data.transport.zavrsnaLokacija,
-      pocetak_transporta: data.transport.pocetak_transporta,
-      kraj_transporta: data.transport.kraj_transporta,
-    });
-    return docRef;
+    const { mesec } = datumi(kreiranoMs);
+    // Firestore rejects undefined values, so every field falls back to ""
+    return await upisi(mesec, [
+      [
+        dokument(["reports", mesec, "transport"], id),
+        {
+          radnik_id: data.trenutniRadnik?.id ?? "",
+          radnik_ime: data.trenutniRadnik?.ime ?? "",
+          auto: data.transport?.auto ?? "",
+          komentar: data.transport?.komentar ?? "",
+          pocetak_km_na_kolima: data.transport?.kmPocetak ?? "",
+          kraj_km_na_kolima: data.transport?.kmKraj ?? "",
+          napomena: data.transport?.napomena ?? "",
+          odabranaLokacija: data.transport?.odabranaLokacija ?? "",
+          pocetak_adresa: data.transport?.pocetnaAdresa ?? "",
+          kraj_adresa: data.transport?.zavrsnaLokacija ?? "",
+          pocetak_transporta: data.transport?.pocetak_transporta ?? "",
+          kraj_transporta: data.transport?.kraj_transporta ?? "",
+        },
+      ],
+    ]);
   } catch (err) {
     console.warn("dodajNoviTransport error: ", err);
     return false;
   }
 }
 
-export async function dodajNovuAktivnosti(data) {
+export async function dodajNovuAktivnosti(data, id, kreiranoMs) {
   try {
-    let d = new Date();
-    const dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
-    const docRef = addDoc(
-      collection(db, "reports", dateString, "com_activities"),
-      {
-        radnik_id: data.trenutniRadnik.id,
-        radnik_ime: data.trenutniRadnik.ime,
-        pocetak_km_na_kolima: data.komAktivnosti.kmPocetak,
-        kraj_km_na_kolima: data.komAktivnosti.kmKraj,
-        napomena: data.komAktivnosti.napomena,
-        odabranaLokacija: data.komAktivnosti.odabranaLokacija,
-        pocetak_adresa: data.komAktivnosti.pocetnaAdresa,
-        kraj_adresa: data.komAktivnosti.zavrsnaLokacija,
-        pocetak_aktivnosti: data.komAktivnosti.pocetak_aktivnosti,
-        kraj_aktivnosti: data.komAktivnosti.kraj_aktivnosti,
-      }
-    );
-    return docRef;
+    const { mesec } = datumi(kreiranoMs);
+    return await upisi(mesec, [
+      [
+        dokument(["reports", mesec, "com_activities"], id),
+        {
+          radnik_id: data.trenutniRadnik?.id ?? "",
+          radnik_ime: data.trenutniRadnik?.ime ?? "",
+          pocetak_km_na_kolima: data.komAktivnosti?.kmPocetak ?? "",
+          kraj_km_na_kolima: data.komAktivnosti?.kmKraj ?? "",
+          napomena: data.komAktivnosti?.napomena ?? "",
+          odabranaLokacija: data.komAktivnosti?.odabranaLokacija ?? "",
+          pocetak_adresa: data.komAktivnosti?.pocetnaAdresa ?? "",
+          kraj_adresa: data.komAktivnosti?.zavrsnaLokacija ?? "",
+          pocetak_aktivnosti: data.komAktivnosti?.pocetak_aktivnosti ?? "",
+          kraj_aktivnosti: data.komAktivnosti?.kraj_aktivnosti ?? "",
+        },
+      ],
+    ]);
   } catch (err) {
     console.warn("dodajNovuAktivnost error: ", err);
     return false;
   }
 }
 
-export async function dodajZavrsenTask(task, kolicina) {
+// Saves a finished task (from napraviZavrsenTask in db/izvestaj.js).
+//
+// One document per process, with the same fields as before (the Windows app
+// groups tasks by proces_id). Processes done at the same time share grupa_id,
+// and trajanje_sekundi is that process's SHARE of the time, so summing
+// trajanje_sekundi never counts the same time twice. pocetak/kraj are the
+// real start/end of the whole group.
+export async function dodajZavrsenTask(zavrsen, id, kreiranoMs) {
   try {
-    let d = new Date();
-    const fullDateString = `${d.getDate()}.${
-      d.getMonth() + 1
-    }.${d.getFullYear()}`;
-    const dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
-    let hours = d.getHours();
-    let minutes = d.getMinutes();
-    let seconds = d.getSeconds();
-
-    hours = hours < 10 ? "0" + hours : hours;
-    minutes = minutes < 10 ? "0" + minutes : minutes;
-    seconds = seconds < 10 ? "0" + seconds : seconds;
-
-    task = {
-      radnik_id: task.radnikId.toString(),
-      radnik_ime: task.radnikIme.toString(),
-      proces_id: task.taskId.toString(),
-      proces_ime: task.taskIme.toString(),
-      proizvod_ime: task.sirovinaIme.toString(),
-      pocetak: task.pocetakTaska,
-      kraj: `${hours}:${minutes}:${seconds}`,
-      kolicina: kolicina,
-    };
-    const docDateRef = doc(db, "reports", dateString);
-    const docSnap = await getDoc(docDateRef);
-    if (!docSnap.exists()) {
-      await setDoc(docDateRef, {});
-    }
-    const docRef = await addDoc(
-      collection(db, "reports", dateString, "tasks"),
-      {
-        datum: fullDateString,
-        ...task,
-      }
-    );
-
-    return docRef;
+    const { mesec, dan } = datumi(kreiranoMs);
+    const procesiUGrupi = zavrsen.procesi.map((p) => p.ime).join(" + ");
+    const zapisi = zavrsen.procesi.map((p, i) => {
+      const podaci = {
+        datum: dan,
+        radnik_id: String(zavrsen.radnikId),
+        radnik_ime: String(zavrsen.radnikIme),
+        proces_id: String(p.id),
+        proces_ime: String(p.ime),
+        proizvod_ime: String(zavrsen.sirovinaIme),
+        pocetak: zavrsen.pocetak ?? "",
+        kraj: zavrsen.kraj ?? "",
+        kolicina: zavrsen.kolicina, // integer (Windows app reads it as int)
+        grupa_id: zavrsen.grupaId ?? "",
+        broj_procesa_u_grupi: zavrsen.procesi.length,
+        procesi_u_grupi: procesiUGrupi,
+        trajanje_grupe_sekundi: zavrsen.trajanjeSekundi ?? 0, // net, without pauses
+        pauza_sekundi: zavrsen.pauzaSekundi ?? 0, // pauses taken during the task
+        trajanje_sekundi: p.udeoSekundi ?? 0,
+        normativ: p.normativ ?? 0,
+        merna_jedinica: p.mernaJedinica ?? "kom",
+      };
+      if (p.efikasnost !== null && p.efikasnost !== undefined)
+        podaci.efikasnost_procenat = p.efikasnost;
+      // One fixed id per process: "<queue id>-0", "<queue id>-1", ...
+      return [
+        dokument(["reports", mesec, "tasks"], id ? `${id}-${i}` : undefined),
+        podaci,
+      ];
+    });
+    return await upisi(mesec, zapisi);
   } catch (err) {
-    console.log("dodajZavrseniTask error: ", err);
+    console.warn("dodajZavrsenTask error: ", err);
+    return false;
   }
 }
 
-export async function dodajRadnoVreme(radnik) {
+export async function dodajRadnoVreme(radnik, id, kreiranoMs) {
   try {
-    let d = new Date();
-    let tempRadnik = radnik;
-    let dateString = `${d.getMonth() + 1}.${d.getFullYear()}`;
-
-    radnik = {
-      datum: d.getDate() + "." + dateString,
-      radnik_id: radnik.id,
-      radnik_ime: radnik.ime,
-      kraj: radnik.kraj,
-      pocetak: radnik.pocetak,
+    const { mesec, dan } = datumi(kreiranoMs);
+    // Firestore rejects undefined values, so every field falls back to ""
+    let podaci = {
+      datum: dan,
+      radnik_id: radnik.id ?? "",
+      radnik_ime: radnik.ime ?? "",
+      kraj: radnik.kraj ?? "",
+      pocetak: radnik.pocetak ?? "",
     };
-    if (tempRadnik.komercijalista) {
-      radnik = {
-        ...radnik,
-        zavrsna_lokacija: tempRadnik.zavrsna_lokacija,
-        pocetna_lokacija: tempRadnik.pocetna_lokacija,
+    if (radnik.komercijalista) {
+      podaci = {
+        ...podaci,
+        zavrsna_lokacija: radnik.zavrsna_lokacija ?? "",
+        pocetna_lokacija: radnik.pocetna_lokacija ?? "",
       };
     }
-
-    const docDateRef = doc(db, "reports", dateString);
-    const docSnap = await getDoc(docDateRef);
-    if (!docSnap.exists()) {
-      await setDoc(docDateRef, {});
+    if (radnik.haccp_dokumentacija) {
+      podaci = {
+        ...podaci,
+        haccp_dokumentacija: radnik.haccp_dokumentacija,
+        haccp_komentar: radnik.haccp_komentar ?? "",
+      };
     }
-
-    const docRef = addDoc(
-      collection(db, "reports", dateString, "shifts"),
-      radnik
-    );
-
-    return docRef;
+    // Time overview (napraviZavrsenuSmenu): trajanje = procesi + pauze + van
+    if (radnik.trajanjeSekundi !== undefined) {
+      podaci = {
+        ...podaci,
+        trajanje_sekundi: radnik.trajanjeSekundi ?? 0,
+        na_procesima_sekundi: radnik.naProcesimaSekundi ?? 0,
+        pauze_ukupno_sekundi: radnik.naPauziSekundi ?? 0,
+        van_procesa_i_pauza_sekundi: radnik.vanSekundi ?? 0,
+        broj_pauza: (radnik.pauze || []).length,
+        pauze: (radnik.pauze || []).map((p) => ({
+          od: p.od ?? "",
+          do: p.do ?? "",
+          trajanje_sekundi: p.trajanjeSekundi ?? 0,
+        })),
+      };
+    }
+    return await upisi(mesec, [
+      [dokument(["reports", mesec, "shifts"], id), podaci],
+    ]);
   } catch (err) {
-    console.log(err);
+    console.warn("dodajRadnoVreme error: ", err);
+    return false;
   }
 }
+
+// Waits for a promise, but gives up waiting after `ms`.
+// Resolves to the promise's result, or "timeout".
+export const saRokom = (obecanje, ms = 15000) =>
+  Promise.race([
+    obecanje,
+    new Promise((resolve) => setTimeout(() => resolve("timeout"), ms)),
+  ]);
 
 export async function dodajSirovineUBazu() {
   // Use a for...of loop to ensure operations are sequential and awaited.

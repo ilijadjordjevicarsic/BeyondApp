@@ -1,47 +1,40 @@
-import {
-  StyleSheet,
-  View,
-  Pressable,
-  ScrollView,
-  TouchableWithoutFeedback,
-  TouchableOpacity,
-} from "react-native";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { Colors } from "../constants/colors";
 import { useState, useEffect } from "react";
 import radnici from "../db/radnici";
 import { ACTIONS, useStateContext } from "../db/state";
 import { router } from "expo-router";
-import { Modal } from "react-native";
 import { DefaultText } from "../components/text";
 import { dodajSirovineUBazu } from "../db/backend";
+import RadnikRed from "../components/radnikRed";
+import FiksniModal from "../components/fiksniModal";
 
 const RadniciPage = () => {
   let { state, dispatch } = useStateContext();
-  const [modalVisible, setModalVisible] = useState(false);
-  const [trenutnaOsoba, setTrenutnaOsoba] = useState({});
   const [pocetniIdRadnika, setPocetniIdRadnika] = useState();
-
-  async function krajRadnogVremena(radnik_id) {
-    let action = { type: ACTIONS.RV_END, id: radnik_id };
-    let tempTrenutniTask = state.trenutniTaskovi.find(
-      (item) => item.radnikId == radnik_id
-    );
-    if (tempTrenutniTask != undefined) {
-      let actionOther = {
-        type: ACTIONS.TASK_END,
-        trenutniTask: tempTrenutniTask,
-        number: 0,
-      };
-      dispatch(actionOther);
-    }
-    dispatch(action);
-  }
+  // "Završi pauzu?" popup: { radnik, nastavi } - nastavi = open the worker's
+  // tasks afterwards (when the row itself was tapped)
+  const [krajPauze, setKrajPauze] = useState(null);
 
   async function noviTask(radnik) {
     let action = { type: ACTIONS.ENTER_TASK, trenutniRadnik: radnik };
-    console.warn("Ovde smo");
     dispatch(action);
   }
+
+  const otvoriRadnika = (radnik) => {
+    noviTask(radnik).then(() => {
+      if (state.trenutnaLokacija == "Teren")
+        router.push("/komercijalistaPage");
+      else router.push("/odabirTaskova");
+    });
+  };
+
+  const zavrsiPauzu = () => {
+    const { radnik, nastavi } = krajPauze;
+    setKrajPauze(null);
+    dispatch({ type: ACTIONS.PAUZA_END, id: radnik.id });
+    if (nastavi) otvoriRadnika({ ...radnik, pauza: null });
+  };
 
   useEffect(() => {
     if (state.trenutnaLokacija == "Nis") setPocetniIdRadnika("1");
@@ -61,40 +54,29 @@ const RadniciPage = () => {
                 return true;
               return item.id.startsWith(pocetniIdRadnika);
             })
-            .map((radnik) => {
-              return (
-                <Pressable
-                  key={radnik.id}
-                  style={styles.radnikListItem}
-                  onPress={() => {
-                    noviTask(radnik).then(() => {
-                      console.warn("Sada smo ovde");
-                      if (state.trenutnaLokacija == "Teren")
-                        router.push("/komercijalistaPage");
-                      else router.push("/odabirTaskova");
-                    });
-                  }}
-                >
-                  <DefaultText style={styles.radnikListText}>
-                    {radnik.ime}
-                  </DefaultText>
-
-                  {/* Dugme za kraj radnog vremena */}
-                  <Pressable
-                    style={styles.btnView}
-                    onPress={() => {
-                      setModalVisible(true);
-                      setTrenutnaOsoba({
-                        ime: radnik.ime,
-                        id: radnik.id,
-                      }); /*{krajRadnogVremena(radnik.id)}*/
-                    }}
-                  >
-                    <DefaultText style={styles.btnText}>X</DefaultText>
-                  </Pressable>
-                </Pressable>
-              );
-            })}
+            .map((radnik) => (
+              <RadnikRed
+                key={radnik.id}
+                radnik={radnik}
+                // On a pause, tapping the worker first asks to end the pause
+                onOtvori={() =>
+                  radnik.pauza
+                    ? setKrajPauze({ radnik, nastavi: true })
+                    : otvoriRadnika(radnik)
+                }
+                onPauza={() =>
+                  dispatch({ type: ACTIONS.PAUZA_START, id: radnik.id })
+                }
+                onZavrsiPauzu={() => setKrajPauze({ radnik, nastavi: false })}
+                // Kraj: report + HACCP, then confirm
+                onKraj={() =>
+                  router.push({
+                    pathname: "/krajRadnogVremena",
+                    params: { id: radnik.id },
+                  })
+                }
+              />
+            ))}
         </ScrollView>
       </View>
       <Pressable
@@ -134,67 +116,43 @@ const RadniciPage = () => {
         </DefaultText>
       </Pressable> */}
       {/* TODO: Dugme za dodavanje taskova u bazu */}
-      <Modal
-        id="proveraPrekidaRadnogVremena"
-        visible={modalVisible}
-        animationType="fade"
-        transparent={true}
-        backdropColor={"black"}
-        onRequestClose={() => setModalVisible(!modalVisible)}
+
+      <FiksniModal
+        visible={krajPauze !== null}
+        onRequestClose={() => setKrajPauze(null)}
       >
-        <TouchableOpacity
-          id="izvanModala"
-          style={{ flex: 1 }}
-          activeOpacity={1}
-          onPressOut={() => setModalVisible(false)}
-        >
-          <View style={{ flex: 1 }}>
-            <TouchableWithoutFeedback id="unutarModala" onPress={() => {}}>
-              <View id="modalContainer" style={styles.modal}>
-                <View id="modalText" style={styles.modalTextView}>
-                  <DefaultText style={styles.modalText}>
-                    Jeste li sigurni da želite da prekinete radno vreme za:
-                  </DefaultText>
-                  <DefaultText style={styles.modalTextTitle}>
-                    {trenutnaOsoba.ime}?
-                  </DefaultText>
-                </View>
-                <View id="modalButtons" style={styles.modalBtnView}>
-                  <Pressable
-                    onPress={() => {
-                      setModalVisible(false);
-                      krajRadnogVremena(trenutnaOsoba.id);
-                    }}
-                    style={[
-                      styles.modalBtn,
-                      {
-                        backgroundColor: Colors.lightRed,
-                        borderColor: Colors.darkRed,
-                      },
-                    ]}
-                  >
-                    <DefaultText style={styles.modalBtnText}> Da</DefaultText>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => {
-                      setModalVisible(false);
-                    }}
-                    style={[
-                      styles.modalBtn,
-                      {
-                        backgroundColor: Colors.lightGreen,
-                        borderColor: Colors.darkBlue,
-                      },
-                    ]}
-                  >
-                    <DefaultText style={styles.modalBtnText}>Ne</DefaultText>
-                  </Pressable>
-                </View>
-              </View>
-            </TouchableWithoutFeedback>
+        <View style={styles.potvrdaBox}>
+          <DefaultText style={styles.potvrdaTxt}>
+            Da li želite da završite pauzu za radnika:
+          </DefaultText>
+          <DefaultText style={styles.potvrdaIme}>
+            {krajPauze?.radnik.ime}?
+          </DefaultText>
+          <View style={styles.potvrdaDugmici}>
+            <Pressable
+              style={[
+                styles.potvrdaBtn,
+                {
+                  backgroundColor: Colors.lightGreen,
+                  borderColor: Colors.darkGreen,
+                },
+              ]}
+              onPress={zavrsiPauzu}
+            >
+              <DefaultText style={styles.potvrdaBtnTxt}>Da</DefaultText>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.potvrdaBtn,
+                { backgroundColor: Colors.white, borderColor: Colors.darkBlue },
+              ]}
+              onPress={() => setKrajPauze(null)}
+            >
+              <DefaultText style={styles.potvrdaBtnTxt}>Ne</DefaultText>
+            </Pressable>
           </View>
-        </TouchableOpacity>
-      </Modal>
+        </View>
+      </FiksniModal>
     </View>
   );
 };
@@ -211,41 +169,41 @@ const styles = StyleSheet.create({
     flex: 9,
     marginBottom: 10,
   },
-  radnikListItem: {
-    // flex: 1,
-    margin: 5,
-    paddingHorizontal: 45,
-    paddingVertical: 20,
+  potvrdaBox: {
+    width: "60%",
     backgroundColor: Colors.lightBlue,
-    borderRadius: 25,
-    border: 5,
+    borderRadius: 40,
+    borderWidth: 2,
     borderColor: Colors.darkBlue,
-    borderWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
+    paddingVertical: 50,
+    paddingHorizontal: 30,
     alignItems: "center",
   },
-  radnikListText: {
-    fontSize: 20,
-  },
-  btnView: {
-    // flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    aligntContent: "center",
-    aspectRatio: 1,
-    backgroundColor: Colors.darkBlue,
-    padding: 15,
-    paddingVertical: 0,
-    borderRadius: 10,
-  },
-  btnText: {
+  potvrdaTxt: {
+    fontSize: 26,
     textAlign: "center",
-    textAlignVertical: "center",
-    fontSize: 20,
+  },
+  potvrdaIme: {
+    fontSize: 36,
     fontWeight: "bold",
-    color: Colors.white,
+    textAlign: "center",
+    marginTop: 10,
+  },
+  potvrdaDugmici: {
+    flexDirection: "row",
+    justifyContent: "space-evenly",
+    width: "100%",
+    marginTop: 35,
+  },
+  potvrdaBtn: {
+    paddingVertical: 18,
+    paddingHorizontal: 50,
+    borderRadius: 15,
+    borderWidth: 1,
+  },
+  potvrdaBtnTxt: {
+    fontSize: 20,
+    fontWeight: "500",
   },
   dodajBtn: {
     flex: 1,

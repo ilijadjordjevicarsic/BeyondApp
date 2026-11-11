@@ -3,11 +3,11 @@ import {
   View,
   Pressable,
   FlatList,
-  Modal,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
   TextInput,
+  Keyboard,
+  useWindowDimensions,
 } from "react-native";
+import FiksniModal from "../components/fiksniModal";
 import { Colors } from "../constants/colors";
 // import { fetchRadnici } from "../db/backend";
 import radnici from "../db/radnici";
@@ -16,7 +16,7 @@ import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
 import { useState, useEffect } from "react";
 import { DefaultText } from "../components/text";
-import useLocation from "../hooks/useLocation";
+import useLocation, { procitajAdresuSigurno } from "../hooks/useLocation";
 
 const UnosRadnika = () => {
   const { state, dispatch } = useStateContext();
@@ -39,10 +39,9 @@ const UnosRadnika = () => {
     };
     console.warn("Ovde smo na pocetku");
     if (komercijalista) {
-      let tempLocation = await getUserLocation();
       action = {
         ...action,
-        pocetna_lokacija: tempLocation[0].formattedAddress,
+        pocetna_lokacija: await procitajAdresuSigurno(getUserLocation),
       };
       console.warn("Poceto radno vreme za komercijalistu");
     }
@@ -57,6 +56,19 @@ const UnosRadnika = () => {
   const [numColumns, setNumColumns] = useState(3);
 
   const [pocetniIdRadnika, setPocetniIdRadnika] = useState("");
+
+  // Popup size is based on the screen (FiksniModal keeps it fixed and slides
+  // it up when the keyboard opens)
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const modalH = screenH;
+  const modalW = Math.min(modalH * 1.5, screenW);
+
+  const zatvoriModal = () => {
+    Keyboard.dismiss();
+    setModalVisible(false);
+    setWrongPass(false);
+    setPassword("");
+  };
 
   useEffect(() => {
     if (state.trenutnaLokacija == "Nis") setPocetniIdRadnika("1");
@@ -109,27 +121,13 @@ const UnosRadnika = () => {
           </Pressable>
         )}
       />
-      <Modal
-        id="proveraUnosa"
+      <FiksniModal
         visible={modalVisible}
-        animationType="fade"
-        transparent={true}
-        // backdropColor={"black"}
-        onRequestClose={() => setModalVisible(!modalVisible)}
-        onBackdropPress={() => setModalVisible(!modalVisible)}
+        pozadina="transparent"
+        onRequestClose={zatvoriModal}
+        onBackdropPress={zatvoriModal}
       >
-        <TouchableOpacity
-          id="praznoIzvan"
-          style={{ flex: 1 }}
-          activeOpacity={1}
-          onPressOut={() => {
-            setModalVisible(false);
-            setWrongPass(false);
-            setPassword("");
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <TouchableWithoutFeedback id="unutarModala" onPress={() => {}}>
+          <View id="unutarModala" style={{ width: modalW, height: modalH }}>
               {(pocetniIdRadnika == "3" && (
                 <View id="modalContainer" style={styles.modal}>
                   <View id="modalText" style={styles.modalTextView}>
@@ -162,8 +160,7 @@ const UnosRadnika = () => {
                           unesi(trenutnaOsoba.id, true).then(() => {
                             //TODO: Dodati da se ubaci lokacija kada se zapocne RV
                           });
-                          setWrongPass(false);
-                          setModalVisible(false);
+                          zatvoriModal();
                         }
                         // TODO: I OVO
                         else {
@@ -227,10 +224,8 @@ const UnosRadnika = () => {
                   </View>
                 </View>
               )}
-            </TouchableWithoutFeedback>
           </View>
-        </TouchableOpacity>
-      </Modal>
+      </FiksniModal>
     </View>
   );
 };
@@ -239,7 +234,7 @@ export default UnosRadnika;
 
 const styles = StyleSheet.create({
   list: {
-    flex: 1,
+    // flex: 1,
     padding: 20,
     backgroundColor: "white",
   },
@@ -267,11 +262,10 @@ const styles = StyleSheet.create({
   },
   modal: {
     flex: 1,
-    alignSelf: "center",
     paddingTop: 60,
     paddingBottom: 30,
     paddingHorizontal: 25,
-    aspectRatio: 1.5,
+    width: "100%", // size comes from the fixed frame around it
     backgroundColor: Colors.lightBlue,
     borderRadius: 40,
     borderWidth: 2,

@@ -50,26 +50,6 @@ const OdabirMesta = (props) => {
       <Pressable
         style={[
           styles.btn,
-          pressed[1] && { backgroundColor: Colors.darkGreen },
-        ]}
-        onPress={() => {
-          changeLocation("Beograd");
-          router.push("/radniciPage");
-        }}
-        onPressIn={() => {
-          setPressed([false, true, false]);
-        }}
-        onPressOut={() => {
-          setPressed([false, false, false]);
-        }}
-      >
-        <DefaultText style={pressed[1] ? styles.txtHighlight : styles.txt}>
-          Beograd
-        </DefaultText>
-      </Pressable>
-      <Pressable
-        style={[
-          styles.btn,
           pressed[2] && { backgroundColor: Colors.darkGreen },
         ]}
         onPress={() => {

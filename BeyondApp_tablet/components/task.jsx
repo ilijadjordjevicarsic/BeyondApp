@@ -1,162 +1,126 @@
-import { useContext, useEffect, useState } from "react";
-import {
-  View,
-  Pressable,
-  Modal,
-  ScrollView,
-  Image,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-} from "react-native";
+import { useState } from "react";
+import { View, Pressable, ScrollView, StyleSheet, Alert } from "react-native";
 import { ACTIONS } from "../db/state";
 import { useStateContext } from "../db/state";
 import { Colors } from "../constants/colors";
 import { DefaultText } from "./text";
+import FiksniModal from "./fiksniModal";
 
-// props = ime, source, procesi, item, osoba, key
+// props = ime, procesi, item, osoba, callback
 
 const Task = (props) => {
   const [modalVisible, setModalVisible] = useState(false);
-  const [btnPressed, setBtnPressed] = useState(0);
+  const [odabrani, setOdabrani] = useState([]); // ids of the selected processes
 
-  const { state, dispatch } = useStateContext();
+  const { dispatch } = useStateContext();
 
-  let task_start = (radnikId, radnikIme, sirovinaIme, taskIme, taskId) => {
-    let action = {
-      type: ACTIONS.TASK_START,
-      radnikId: radnikId,
-      radnikIme: radnikIme,
-      sirovinaIme: sirovinaIme,
-      taskIme: taskIme,
-      taskId: taskId,
-    };
-    dispatch(action);
-    if (state.lastActionResult != -1) {
-      setModalVisible(false);
-      props.callback();
-    } else {
-      Alert.alert("Greška", "Ne možete započeti isti proces dva puta");
+  // Products without processes (e.g. "Ostalo") are their own single process
+  const procesi =
+    props.procesi && props.procesi.length > 0
+      ? props.procesi
+      : [
+          {
+            id: props.item.id,
+            ime: props.ime,
+            normativ: props.item.normativ ?? 0,
+            mernaJedinica: props.item.mernaJedinica ?? "kom",
+          },
+        ];
+  const imaProcese = props.procesi && props.procesi.length > 0;
+
+  const zatvori = () => {
+    setModalVisible(false);
+    setOdabrani([]);
+  };
+
+  const toggle = (id) => {
+    setOdabrani((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const zapocni = () => {
+    // Keep the product's process order, not the click order
+    const izabrani = imaProcese
+      ? procesi.filter((p) => odabrani.includes(p.id))
+      : procesi;
+    if (izabrani.length === 0) {
+      Alert.alert("Proces nije odabran", "Molimo odaberite bar jedan proces!");
+      return;
     }
+    dispatch({
+      type: ACTIONS.TASK_START,
+      radnikId: props.osoba.id,
+      radnikIme: props.osoba.ime,
+      sirovinaIme: props.ime,
+      kgPoKomadu: props.item.kgPoKomadu,
+      procesi: izabrani,
+    });
+    zatvori();
+    props.callback();
   };
 
   return (
-    <Pressable
-      style={styles.task}
-      onPress={() => {
-        setModalVisible(!modalVisible);
-      }}
-    >
-      <DefaultText style={styles.taskText}>{props.ime}</DefaultText>
-      <Image
-        source={props.source}
-        // source={require(item.source)}
-        style={styles.taskPhoto}
-        height={150}
-        blurRadius={2}
-      />
-      <Modal visible={modalVisible} transparent={true} animationType="slide">
-        <ScrollView
-          contentContainerStyle={{
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          style={[
-            { alignContent: "center", alignSelf: "center", width: "80%" },
-            props.procesi == undefined && { marginTop: 25 },
-          ]}
-        >
-          <View style={styles.modal}>
+    <Pressable style={styles.task} onPress={() => setModalVisible(true)}>
+      <DefaultText style={styles.taskText} numberOfLines={1}>
+        {props.ime}
+      </DefaultText>
+
+      <FiksniModal visible={modalVisible} onRequestClose={zatvori}>
+        <View style={styles.modal}>
             <View style={styles.naslovIExitBtnView}>
               <DefaultText style={styles.naslov}>{props.ime}</DefaultText>
-              <Pressable
-                style={styles.xBtnView}
-                onPress={() => {
-                  setModalVisible(false);
-                }}
-              >
+              <Pressable style={styles.xBtnView} onPress={zatvori}>
                 <DefaultText style={styles.xBtnText}>X</DefaultText>
               </Pressable>
             </View>
-            {(props.procesi != undefined && (
-              <View style={styles.procesiView}>
-                <DefaultText style={{ fontSize: 23, marginRight: -10 }}>
-                  Procesi:
+
+            {imaProcese ? (
+              <>
+                <DefaultText style={styles.uputstvo}>
+                  Odaberite jedan ili više procesa:
                 </DefaultText>
-                <View
-                  style={{
-                    flex: 1,
-                    flexDirection: "column",
-                    marginLeft: 25,
-                    alignItems: "center",
-                  }}
+                <ScrollView
+                  style={styles.procesiScroll}
+                  contentContainerStyle={styles.procesiLista}
                 >
-                  {props.procesi.map((item) => {
+                  {procesi.map((item) => {
+                    const izabran = odabrani.includes(item.id);
                     return (
                       <Pressable
-                        style={[
-                          styles.btnNotSelected,
-                          btnPressed == item.id && styles.btnSelected,
-                        ]}
-                        onPress={() => {
-                          setBtnPressed(item.id);
-                        }}
                         key={item.id}
+                        style={[styles.proces, izabran && styles.procesIzabran]}
+                        onPress={() => toggle(item.id)}
                       >
                         <DefaultText
-                          style={{
-                            fontSize: 16,
-                            fontWeight: "normal",
-                          }}
+                          style={[
+                            styles.procesTxt,
+                            izabran && { color: Colors.white },
+                          ]}
                         >
+                          {izabran ? "✓  " : ""}
                           {item.ime}
                         </DefaultText>
                       </Pressable>
                     );
                   })}
-                </View>
-              </View>
-            )) || (
-              <View
-                style={[
-                  styles.procesiView,
-                  {
-                    padding: 80,
-                    alignSelf: "center",
-                  },
-                ]}
-              ></View>
+                </ScrollView>
+              </>
+            ) : (
+              <DefaultText style={styles.uputstvo}>
+                Pritisnite "Započni" da započnete.
+              </DefaultText>
             )}
-            {/* TODO: dodati da kada se odabere Pasterizacija, da se pojave umesto procesa, svi proizvodi koji treba da se pasterizuju, i da moze vise da se selektuje */}
-            <View id="start" style={styles.startBtnView}>
-              <Pressable
-                style={styles.startBtn}
-                onPress={() => {
-                  if (btnPressed == 0) {
-                    Alert.alert(
-                      "Proces nije odabran",
-                      "Molimo odaberite proces!"
-                    );
-                  } else {
-                    let proces = props.procesi.find(
-                      (item) => item.id === btnPressed
-                    );
-                    task_start(
-                      props.osoba.id,
-                      props.osoba.ime,
-                      props.ime,
-                      proces.ime,
-                      proces.id
-                    );
-                  }
-                }}
-              >
-                <DefaultText style={styles.startBtnTxt}>Započni</DefaultText>
-              </Pressable>
-            </View>
-          </View>
-        </ScrollView>
-      </Modal>
+
+            <Pressable style={styles.startBtn} onPress={zapocni}>
+              <DefaultText style={styles.startBtnTxt}>
+                {odabrani.length > 1
+                  ? `Započni (${odabrani.length} procesa)`
+                  : "Započni"}
+              </DefaultText>
+            </Pressable>
+        </View>
+      </FiksniModal>
     </Pressable>
   );
 };
@@ -164,92 +128,29 @@ const Task = (props) => {
 export default Task;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 10,
-    marginVertical: 15,
-    maxHeight: 40,
-    backgroundColor: Colors.blue,
-  },
+  // One full-width row per product
   task: {
-    flex: 1,
-    flexDirection: "row",
-    flexDirection: "column-reverse",
-    alignItems: "center",
-    minWidth: 200,
-    minHeight: 200,
-    maxHeight: 250,
-    maxWidth: 250,
-    padding: 15,
-    margin: 15,
+    height: 64,
+    marginBottom: 10,
+    width: "100%",
+    justifyContent: "center",
+    paddingHorizontal: 25,
     borderWidth: 2,
     borderColor: Colors.blue,
-    borderRadius: 30,
+    borderRadius: 15,
     backgroundColor: Colors.lightBlue,
   },
-  taskPhoto: {
-    resizeMode: "center",
-    // borderWidth: 3,
-  },
   taskText: {
-    fontSize: 23,
-    paddingTop: 10,
-    textAlign: "center",
+    fontSize: 22,
+    textAlign: "left",
   },
   modal: {
-    // flex: 1,
+    width: "80%",
+    maxHeight: "90%",
     backgroundColor: Colors.lightGreen,
-    width: "100%",
-    alignSelf: "center",
     borderWidth: 1,
     borderRadius: 30,
-    padding: 20,
-    paddingBottom: 0,
-  },
-  procesiView: {
-    flex: 2,
-    flexDirection: "row",
-    padding: 20,
-    // justifyContent: "flex-end",
-  },
-  btnSelected: {
-    flex: 1,
-    width: "40%",
-    padding: 15,
-    marginBottom: 10,
-    backgroundColor: Colors.lightRed,
-    borderRadius: 30,
-    borderWidth: 1,
-  },
-  btnNotSelected: {
-    flex: 1,
-    width: "40%",
-    padding: 15,
-    marginBottom: 10,
-    backgroundColor: Colors.white,
-    borderRadius: 30,
-    borderWidth: 1,
-  },
-  startBtnView: {
-    flex: 1,
-    marginBottom: 20,
-  },
-  startBtn: {
-    backgroundColor: Colors.darkBlue,
-    padding: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    width: "50%",
-    height: 70,
-    alignSelf: "center",
-    justifyContent: "center",
-    alignItems: "center",
-    // marginBottom: 10,
-  },
-  startBtnTxt: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "bold",
+    padding: 25,
   },
   naslovIExitBtnView: {
     flexDirection: "row",
@@ -259,20 +160,66 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   naslov: {
-    fontSize: 23,
-    // fontWeight: "bold",
+    fontSize: 26,
+    fontWeight: "600",
+    textAlign: "center",
+    paddingHorizontal: 50,
   },
   xBtnView: {
     position: "absolute",
     right: 0,
-    top: "50%",
-    transform: [{ translateY: -15 }],
     backgroundColor: Colors.darkRed,
     borderRadius: 10,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 5,
   },
   xBtnText: {
+    color: "white",
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  uputstvo: {
+    fontSize: 20,
+    textAlign: "center",
+    marginBottom: 15,
+  },
+  procesiScroll: {
+    flexGrow: 0,
+  },
+  procesiLista: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+  },
+  proces: {
+    width: "45%",
+    margin: 6,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    backgroundColor: Colors.white,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  procesIzabran: {
+    backgroundColor: Colors.lightRed,
+    borderColor: Colors.darkRed,
+  },
+  procesTxt: {
+    fontSize: 18,
+    textAlign: "center",
+  },
+  startBtn: {
+    backgroundColor: Colors.darkBlue,
+    paddingVertical: 15,
+    paddingHorizontal: 30,
+    borderRadius: 20,
+    minWidth: "40%",
+    alignSelf: "center",
+    alignItems: "center",
+    marginTop: 20,
+  },
+  startBtnTxt: {
     color: "white",
     fontSize: 20,
     fontWeight: "bold",
