@@ -18,6 +18,10 @@ import { boje } from "../constants/theme";
 // screen size instead. When the keyboard opens, the content slides up (without
 // resizing) just enough to keep the focused input visible.
 //
+// Tapping outside the popup closes it: onBackdropPress, or else the same
+// as the back button (onRequestClose). Popups without either (e.g. "Slanje
+// podataka") can't be closed by tapping outside.
+//
 // props: visible, onRequestClose, onBackdropPress, pozadina (backdrop color),
 //        animationType, children (the popup box, centered)
 const FiksniModal = ({
@@ -34,6 +38,7 @@ const FiksniModal = ({
   const ekran = Dimensions.get("screen");
   const sirinaPozadine = Math.max(width, ekran.width);
   const visinaPozadine = Math.max(height, ekran.height);
+  const zatvaranjeVan = onBackdropPress ?? onRequestClose;
   const [pomeraj, setPomeraj] = useState(0);
   const pomerajRef = useRef(0);
 
@@ -92,8 +97,8 @@ const FiksniModal = ({
       >
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={onBackdropPress}
-          disabled={!onBackdropPress}
+          onPress={zatvaranjeVan}
+          disabled={!zatvaranjeVan}
         />
         <View
           pointerEvents="box-none"

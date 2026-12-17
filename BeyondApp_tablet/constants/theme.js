@@ -89,12 +89,12 @@ Object.assign(boje, {
 
 // Text sizes (readable, not oversized)
 export const font = {
-  mali: 15, // small labels, badges
-  telo: 18, // normal text
-  veliki: 19, // buttons, important text
-  podnaslov: 24, // section titles
-  naslov: 30, // screen / popup titles
-  broj: 40, // timers, big numbers
+  mali: 17, // small labels, badges
+  telo: 21, // normal text
+  veliki: 22, // buttons, important text
+  podnaslov: 27, // section titles
+  naslov: 33, // screen / popup titles
+  broj: 44, // timers, big numbers
 };
 
 // Spacing scale: use only these

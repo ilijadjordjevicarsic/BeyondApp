@@ -38,6 +38,8 @@ const VARIJANTE = {
 //   veliko       a bit taller, for the main action on a screen
 //   siroko       stretch to the full width
 //   onemoguceno  grey look; onPress still runs, so the screen can explain why
+//   ikona        function (color) => element, shown instead of the text
+//                (e.g. an X drawn with lines, always centered)
 //   style, tekstStyle  extra styles
 const Dugme = ({
   naslov,
@@ -47,6 +49,7 @@ const Dugme = ({
   veliko = false,
   siroko = false,
   onemoguceno = false,
+  ikona,
   style,
   tekstStyle,
 }) => {
@@ -73,16 +76,20 @@ const Dugme = ({
         style,
       ]}
     >
-      <DefaultText
-        style={[
-          styles.tekst,
-          { fontSize: veliko ? font.veliki + 1 : font.veliki - 1 },
-          { color: onemoguceno ? boje.onemogucenoTekst : v.tekst },
-          tekstStyle,
-        ]}
-      >
-        {naslov}
-      </DefaultText>
+      {ikona ? (
+        ikona(onemoguceno ? boje.onemogucenoTekst : v.tekst)
+      ) : (
+        <DefaultText
+          style={[
+            styles.tekst,
+            { fontSize: veliko ? font.veliki + 1 : font.veliki - 1 },
+            { color: onemoguceno ? boje.onemogucenoTekst : v.tekst },
+            tekstStyle,
+          ]}
+        >
+          {naslov}
+        </DefaultText>
+      )}
     </Pressable>
   );
 };

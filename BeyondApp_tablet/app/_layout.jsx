@@ -6,6 +6,9 @@ import StateManager from "../db/state";
 import ObnovaRute from "../components/obnovaRute";
 import NaCekanju from "../components/naCekanju";
 import ZastitaOdGreske from "../components/zastitaOdGreske";
+import DugmadRadnici from "../components/dugmadRadnici";
+import VisokoZaglavlje from "../components/visokoZaglavlje";
+import ZakljucavanjeEkrana from "../components/zakljucavanjeEkrana";
 import { useFonts } from "expo-font";
 import { boje, font } from "../constants/theme";
 const RootLayout = () => {
@@ -80,6 +83,11 @@ const RootLayout = () => {
           options={{
             headerTitle: "Trenutni Radnici",
             headerTitleAlign: "center",
+            // Taller header, so the "Magacin" button has room around it
+            header: (props) => <VisokoZaglavlje {...props} />,
+            // Top right of the header: "Paketi" (yellow, while packages are
+            // started) and "Magacin"
+            headerRight: () => <DugmadRadnici />,
           }}
         ></Stack.Screen>
         <Stack.Screen
@@ -102,9 +110,24 @@ const RootLayout = () => {
             headerTitleAlign: "center",
           }}
         ></Stack.Screen>
+        {/* Magacin: opened with the "Magacin" button in the header of radniciPage */}
+        <Stack.Screen
+          name="magacin"
+          options={{ headerTitle: "Magacin", headerTitleAlign: "center" }}
+        ></Stack.Screen>
+        <Stack.Screen
+          name="ulazniMagacin"
+          options={{ headerTitle: "Sirovina", headerTitleAlign: "center" }}
+        ></Stack.Screen>
+        <Stack.Screen
+          name="izlazniMagacin"
+          options={{ headerTitle: "Proizvod", headerTitleAlign: "center" }}
+        ></Stack.Screen>
       </Stack>
       {/* Reopens the last screen after a crash / power loss */}
       <ObnovaRute />
+      {/* Niš: the screen stays in landscape, turning the tablet doesn't rotate it */}
+      <ZakljucavanjeEkrana />
       {/* "Čeka slanje u bazu: N" while there's no internet */}
       <NaCekanju />
       </View>

@@ -1,0 +1,42 @@
+# What EAS Build must NOT upload to Expo's servers.
+# When this file exists, EAS uses it INSTEAD of .gitignore, so the
+# .gitignore rules are repeated here.
+
+# ---- same as .gitignore ----
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+*.tsbuildinfo
+.vs/
+**/Debug/
+**/bin/
+**/obj/
+
+# ---- only the tablet app is built: never upload the rest or any secrets ----
+BeyondApp_windows/
+Desktop_setup/
+db_structures/
+example_tables/
+logo/
+**/key.json
+
+# ---- old native folder (made for Expo SDK 53) ----
+# Ignoring it makes EAS generate a fresh Android project from app.json on
+# every build (icon, splash, permissions, plugins always up to date).
+BeyondApp_tablet/android/

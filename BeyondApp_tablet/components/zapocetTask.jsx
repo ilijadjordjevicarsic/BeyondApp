@@ -4,7 +4,16 @@ import Dugme from "./dugme";
 import { useEffect, useRef, useState } from "react";
 import { DefaultText } from "./text";
 import FiksniModal from "./fiksniModal";
+import Kvacica from "./kvacica";
+import Iks from "./iks";
+import Brojac from "./brojac";
+import IzborJedinice from "./izborJedinice";
+import DugmeNastavi from "./dugmeNastavi";
+import UbaciUPaketModal from "./ubaciUPaketModal";
+import SadrzajPaketa from "./sadrzajPaketa";
+import { zavrsenPaketnogTaska, zbirStavki, ukupnoKomada } from "../db/paketi";
 import { dodajURed } from "../db/redSlanja";
+import { promenaIzTaska } from "../db/magacin";
 import { useStateContext } from "../db/state";
 import { ACTIONS } from "../db/state";
 import {
@@ -12,12 +21,7 @@ import {
   napraviZavrsenTask,
   netoMs,
 } from "../db/izvestaj";
-
-const VISINA_KONTROLE = 72; // - / input / + all have the same height (big for older users)
-
-// Keep digits only and drop leading zeros ("05" -> "5"), but allow "" while typing
-const ocistiKolicinu = (tekst) =>
-  tekst.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+import { uBroj, uKomade } from "../db/kolicina";
 
 const ZapocetTask = (props) => {
   const { dispatch } = useStateContext();
@@ -30,10 +34,28 @@ const ZapocetTask = (props) => {
 
   // Čišćenje etc.: no quantity, only time + which area was done
   const unosProstora = props.trenutniTask.nacinUnosa === "prostor";
+  // Rad u vešeraju etc.: only time, nothing is entered at the end
+  const samoVreme = props.trenutniTask.nacinUnosa === "vreme";
+  // Pakovanje paketa: products are put in during the task ("Ubaci u paket");
+  // at the end nothing is entered (quantity = what this worker put in)
+  const paketni = props.trenutniTask.nacinUnosa === "paket";
+  const [ubaci, setUbaci] = useState(false);
+  const ubaceno = ukupnoKomada(zbirStavki(props.trenutniTask.uPaketu));
   const [prostor, setProstor] = useState("");
   const [greskaProstor, setGreskaProstor] = useState(false);
 
-  const kolicina = parseInt(kolicinaTekst, 10) || 0;
+  // Unit: "kg" (decimals allowed when typed) or "kom" (whole pieces only).
+  // Starts with the process unit.
+  const [jedinica, setJedinica] = useState(
+    props.trenutniTask.procesi?.[0]?.mernaJedinica === "kg" ? "kg" : "kom",
+  );
+  const kolicina = uBroj(kolicinaTekst);
+
+  const izaberiJedinicu = (nova) => {
+    setJedinica(nova);
+    // Pieces are whole numbers: just drop the decimal
+    if (nova === "kom") promeniKolicinu(uKomade(kolicinaTekst));
+  };
 
   const promeniKolicinu = (tekst) => {
     setKolicinaTekst(tekst);
@@ -47,20 +69,30 @@ const ZapocetTask = (props) => {
   };
 
   const zavrsiTask = async () => {
-    const zavrsenTask = napraviZavrsenTask(
-      props.trenutniTask,
-      unosProstora ? 0 : kolicina,
-      new Date(),
-      unosProstora ? { prostor: prostor.trim() } : {},
-    );
+    const zavrsenTask = paketni
+      ? zavrsenPaketnogTaska(props.trenutniTask, new Date())
+      : napraviZavrsenTask(
+          props.trenutniTask,
+          unosProstora || samoVreme ? 0 : kolicina,
+          new Date(),
+          unosProstora
+            ? { prostor: prostor.trim() }
+            : samoVreme
+              ? {}
+              : { jedinica },
+        );
+    // Prerada / Pakovanje: the finished amount goes into the Izlazni magacin
+    const promena = promenaIzTaska(props.trenutniTask, zavrsenTask);
     // Stored on the device first (sent now, or later if there's no internet),
     // only then removed from the running tasks
     await dodajURed("task", zavrsenTask);
+    if (promena) await dodajURed("magacinPromena", promena);
     dispatch({
       type: ACTIONS.TASK_END,
       trenutniTask: props.trenutniTask,
       zavrsenTask: zavrsenTask,
     });
+    if (promena) dispatch({ type: ACTIONS.MAGACIN_PROMENA, promena });
     props.callback();
   };
 
@@ -87,15 +119,25 @@ const ZapocetTask = (props) => {
 
   const pauziraj = () =>
     dispatch({ type: ACTIONS.TASK_PAUZA, grupaId: props.trenutniTask.grupaId });
+  // Tap: continue this one (the running one is paused)
   const nastavi = () =>
     dispatch({
       type: ACTIONS.TASK_NASTAVI,
       grupaId: props.trenutniTask.grupaId,
       radnikId: props.trenutniTask.radnikId,
     });
+  // Held for 2s: continue this one AND keep the running one going
+  const nastaviZajedno = () =>
+    dispatch({
+      type: ACTIONS.TASK_NASTAVI,
+      grupaId: props.trenutniTask.grupaId,
+      radnikId: props.trenutniTask.radnikId,
+      zajedno: true,
+    });
 
   return (
     // Tapping anywhere on the card stops the task, same as the button
+    // (a package task: opens "Ubaci u paket")
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => [
@@ -104,7 +146,7 @@ const ZapocetTask = (props) => {
         pauziran && styles.divPauziran,
         pressed && styles.divPritisnut,
       ]}
-      onPress={() => setModalVisible(true)}
+      onPress={() => (paketni ? setUbaci(true) : setModalVisible(true))}
     >
       {/* Green stripe = running, yellow = paused */}
       <View style={[styles.traka, naPauzi && { backgroundColor: boje.pauza }]} />
@@ -123,6 +165,7 @@ const ZapocetTask = (props) => {
         </DefaultText>
         <DefaultText style={styles.podnaslov}>
           {props.trenutniTask.sirovinaIme}
+          {paketni ? `  ·  ubačeno: ${ubaceno} kom` : ""}
         </DefaultText>
       </View>
       <View style={styles.vreme}>
@@ -136,17 +179,29 @@ const ZapocetTask = (props) => {
           {elapsed}
         </DefaultText>
       </View>
-      <View style={[styles.fiksno, styles.dugmici]}>
-        {pauziran ? (
-          <Dugme naslov="Nastavi" varijanta="potvrdi" onPress={nastavi} />
-        ) : (
-          <Dugme naslov="Pauziraj" varijanta="pauza" onPress={pauziraj} />
+      {/* Pauziraj / Nastavi and Zaustavi side by side; a package task also
+          has "Ubaci u paket" under them, as wide as both together */}
+      <View style={[styles.fiksno, styles.dugmiciKolona]}>
+        <View style={styles.dugmici}>
+          {pauziran ? (
+            <DugmeNastavi onPress={nastavi} onDrzi={nastaviZajedno} />
+          ) : (
+            <Dugme naslov="Pauziraj" varijanta="pauza" onPress={pauziraj} />
+          )}
+          <Dugme
+            naslov="Zaustavi"
+            varijanta="opasno"
+            onPress={() => setModalVisible(true)}
+          />
+        </View>
+        {paketni && (
+          <Dugme
+            naslov="Ubaci u paket"
+            varijanta="primarna"
+            onPress={() => setUbaci(true)}
+            siroko
+          />
         )}
-        <Dugme
-          naslov="Zaustavi"
-          varijanta="opasno"
-          onPress={() => setModalVisible(true)}
-        />
       </View>
 
       <FiksniModal visible={modalVisible} onRequestClose={zatvori}>
@@ -155,7 +210,9 @@ const ZapocetTask = (props) => {
             <DefaultText style={styles.modalTxt}>
               {unosProstora
                 ? "Koji prostor je očišćen?"
-                : "Unesite količinu u komadima"}
+                : samoVreme || paketni
+                  ? "Završiti proces?"
+                  : "Unesite količinu"}
             </DefaultText>
             <Pressable
               accessibilityRole="button"
@@ -166,11 +223,33 @@ const ZapocetTask = (props) => {
               ]}
               onPress={zatvori}
             >
-              <DefaultText style={styles.xBtnText}>✕</DefaultText>
+              <Iks velicina={16} boja={boje.tekstSporedni} />
             </Pressable>
           </View>
 
-          {unosProstora ? (
+          {paketni ? (
+            // Package: this worker's part ends (the package stays open for
+            // the others until "Finalno završi paket")
+            <View style={styles.paketKraj}>
+              <DefaultText style={styles.samoVremeIme}>
+                {props.trenutniTask.sirovinaIme}
+              </DefaultText>
+              <DefaultText style={styles.samoVremeTrajanje}>{elapsed}</DefaultText>
+              <DefaultText style={styles.paketNaslov}>Vi ste ubacili:</DefaultText>
+              <SadrzajPaketa
+                paket={{ unosi: [{ stavke: props.trenutniTask.uPaketu || [] }] }}
+                prazno="Još ništa niste ubacili"
+              />
+            </View>
+          ) : samoVreme ? (
+            // Only time: show what is being finished and how long it took
+            <View style={styles.samoVreme}>
+              <DefaultText style={styles.samoVremeIme}>
+                {props.trenutniTask.taskIme}
+              </DefaultText>
+              <DefaultText style={styles.samoVremeTrajanje}>{elapsed}</DefaultText>
+            </View>
+          ) : unosProstora ? (
             <View style={styles.prostorOkvir}>
               <TextInput
                 style={[styles.prostorInput, greskaProstor && styles.prostorInputGreska]}
@@ -190,48 +269,19 @@ const ZapocetTask = (props) => {
             </View>
           ) : (
           <>
-          <View id="counter" style={styles.brojac}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Smanji"
-              onPress={() => {
-                if (kolicina > 0) promeniKolicinu(String(kolicina - 1));
-              }}
-              style={({ pressed }) => [
-                styles.counterBtn,
-                styles.counterLevo,
-                pressed && { backgroundColor: boje.primarnaPritisnuta },
-              ]}
-            >
-              <DefaultText style={styles.counterTxt}>−</DefaultText>
-            </Pressable>
-            <TextInput
-              style={styles.input}
-              value={kolicinaTekst}
-              onChangeText={(t) => promeniKolicinu(ocistiKolicinu(t))}
-              // Empty field becomes 0 only once typing is done
-              onBlur={() => {
-                if (kolicinaTekst === "") setKolicinaTekst("0");
-              }}
-              placeholder="0"
-              placeholderTextColor={boje.tekstSporedni}
-              keyboardType="number-pad"
-              selectTextOnFocus={true}
-              maxLength={6}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Povećaj"
-              onPress={() => promeniKolicinu(String(kolicina + 1))}
-              style={({ pressed }) => [
-                styles.counterBtn,
-                styles.counterDesno,
-                pressed && { backgroundColor: boje.primarnaPritisnuta },
-              ]}
-            >
-              <DefaultText style={styles.counterTxt}>+</DefaultText>
-            </Pressable>
-          </View>
+          {/* Unit: kg or komad */}
+          <IzborJedinice
+            jedinica={jedinica}
+            onChange={izaberiJedinicu}
+            style={styles.jedinice}
+          />
+
+          {/* − / + (tap or hold) and the field; decimals only in kg */}
+          <Brojac
+            vrednost={kolicinaTekst}
+            onChange={promeniKolicinu}
+            decimale={jedinica === "kg"}
+          />
 
           {isZero && (
             // The whole row is tappable (bigger target than the checkbox)
@@ -245,7 +295,7 @@ const ZapocetTask = (props) => {
                 style={[styles.safetyNetBtn, willBypassZero && styles.safetyNetBtnDa]}
               >
                 {willBypassZero && (
-                  <DefaultText style={styles.tick}>✓</DefaultText>
+                  <Kvacica velicina={26} boja={boje.bela} />
                 )}
               </View>
               <DefaultText style={styles.safetyNetTxt}>
@@ -261,6 +311,11 @@ const ZapocetTask = (props) => {
             varijanta="potvrdi"
             veliko
             onPress={() => {
+              if (samoVreme || paketni) {
+                zatvori();
+                zavrsiTask();
+                return;
+              }
               if (unosProstora) {
                 // Only time + area: the area is required
                 if (!prostor.trim()) {
@@ -285,6 +340,18 @@ const ZapocetTask = (props) => {
           />
         </View>
       </FiksniModal>
+
+      {paketni && ubaci && (
+        <UbaciUPaketModal
+          paketId={props.trenutniTask.paketId}
+          radnik={{
+            id: props.trenutniTask.radnikId,
+            ime: props.trenutniTask.radnikIme,
+          }}
+          visible={true}
+          onZatvori={() => setUbaci(false)}
+        />
+      )}
     </Pressable>
   );
 };
@@ -326,6 +393,9 @@ const styles = StyleSheet.create({
   },
   dugmici: {
     flexDirection: "row",
+    gap: razmak.m,
+  },
+  dugmiciKolona: {
     gap: razmak.m,
   },
   traka: {
@@ -418,55 +488,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  xBtnText: {
+  jedinice: {
+    marginBottom: razmak.xl,
+  },
+  samoVreme: {
+    alignItems: "center",
+  },
+  paketKraj: {
+    alignSelf: "stretch",
+    alignItems: "stretch",
+  },
+  paketNaslov: {
+    fontSize: font.telo,
+    fontWeight: "700",
     color: boje.tekstSporedni,
-    fontSize: font.veliki + 2,
-    fontWeight: "700",
+    marginTop: razmak.l,
+    marginBottom: razmak.s,
   },
-  brojac: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    height: VISINA_KONTROLE,
-  },
-  input: {
-    height: VISINA_KONTROLE,
-    width: 200,
-    paddingVertical: 0,
-    paddingHorizontal: razmak.m,
-    backgroundColor: boje.povrsina,
-    borderTopWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: boje.primarna,
+  samoVremeIme: {
+    fontSize: font.podnaslov,
+    fontWeight: "600",
+    color: boje.tekst,
     textAlign: "center",
-    textAlignVertical: "center",
-    includeFontPadding: false,
+  },
+  samoVremeTrajanje: {
     fontSize: font.broj,
-    fontFamily: "Quicksand-Bold",
+    fontWeight: "700",
     color: boje.navy,
-  },
-  counterBtn: {
-    backgroundColor: boje.primarna,
-    height: VISINA_KONTROLE,
-    width: VISINA_KONTROLE,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  counterLevo: {
-    borderTopLeftRadius: radijus.m,
-    borderBottomLeftRadius: radijus.m,
-  },
-  counterDesno: {
-    borderTopRightRadius: radijus.m,
-    borderBottomRightRadius: radijus.m,
-  },
-  counterTxt: {
-    fontSize: font.broj,
-    fontWeight: "700",
-    color: boje.bela,
-    textAlign: "center",
-    textAlignVertical: "center",
-    includeFontPadding: false,
+    marginTop: razmak.s,
+    fontVariant: ["tabular-nums"],
   },
   prostorOkvir: {
     alignSelf: "stretch",
@@ -526,11 +576,5 @@ const styles = StyleSheet.create({
   },
   safetyNetBtnDa: {
     backgroundColor: boje.crvena,
-  },
-  tick: {
-    color: boje.bela,
-    fontSize: font.veliki,
-    fontWeight: "700",
-    textAlign: "center",
   },
 });

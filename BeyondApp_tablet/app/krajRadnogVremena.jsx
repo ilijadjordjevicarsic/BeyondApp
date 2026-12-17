@@ -17,6 +17,7 @@ import Dugme from "../components/dugme";
 import PadajuciMeni from "../components/padajuciMeni";
 import SlanjeModal from "../components/slanjeModal";
 import { boje, font, radijus, razmak, senka } from "../constants/theme";
+import { prikaziBroj } from "../db/kolicina";
 import {
   dodajURed,
   posalji,
@@ -28,6 +29,7 @@ import {
   napraviZavrsenTask,
   pregledSmene,
 } from "../db/izvestaj";
+import { zavrsenPaketnogTaska } from "../db/paketi";
 
 const HACCP_OPCIJE = [
   { label: "Popunio", value: "popunio" },
@@ -134,10 +136,14 @@ const KrajRadnogVremena = () => {
 
     // Everything is stored on the device first, then sent (max 10s wait here;
     // whatever doesn't get through is sent automatically later).
-    // Unfinished tasks (active or paused) are closed with quantity 0 (as before).
+    // Unfinished tasks (active or paused) are closed with quantity 0 (as
+    // before); a package task with what the worker put in the package
+    // (the package itself stays open for the others).
     const slanja = [];
     for (const task of uToku) {
-      const zavrsenTask = napraviZavrsenTask(task, 0);
+      const zavrsenTask = task.paketId
+        ? zavrsenPaketnogTaska(task)
+        : napraviZavrsenTask(task, 0);
       // Stored on the device before it's removed from the running tasks
       const { slanje } = await dodajURed("task", zavrsenTask);
       slanja.push(sacekajSlanje(slanje));
@@ -264,7 +270,13 @@ const KrajRadnogVremena = () => {
             <DefaultText style={styles.kolicina}>
               {z.nacinUnosa === "prostor"
                 ? `Prostor: ${z.prostor || "-"}`
-                : `Količina: ${z.kolicina} kom`}
+                : z.nacinUnosa === "vreme"
+                  ? "Meri se samo vreme"
+                  : z.nacinUnosa === "paket"
+                    ? `Ubačeno u paket: ${z.kolicina} kom`
+                  : `Količina: ${prikaziBroj(z.kolicinaUneta ?? z.kolicina)} ${
+                    z.jedinica === "kg" ? "kg" : "kom"
+                  }`}
               {z.pauzaSekundi > 0
                 ? `   ·   pauza tokom procesa: ${formatTrajanje(z.pauzaSekundi)} (ne računa se)`
                 : ""}

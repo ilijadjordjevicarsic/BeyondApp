@@ -7,8 +7,12 @@ import {
   setDoc,
   doc,
   writeBatch,
+  getDoc,
+  runTransaction,
+  deleteField,
 } from "firebase/firestore";
 import tasks from "./tasks";
+import { vremeHMS } from "./izvestaj";
 
 export async function fetchRadnici() {
   try {
@@ -142,7 +146,12 @@ export async function dodajZavrsenTask(zavrsen, id, kreiranoMs) {
         proizvod_ime: String(zavrsen.sirovinaIme),
         pocetak: zavrsen.pocetak ?? "",
         kraj: zavrsen.kraj ?? "",
-        kolicina: zavrsen.kolicina, // integer (Windows app reads it as int)
+        // Whole pieces (the Windows app reads it as int). From kg it is
+        // converted with the product's kg per piece.
+        kolicina: Math.round(Number(zavrsen.kolicina) || 0),
+        // What the worker entered: value (decimals allowed in kg) and unit
+        kolicina_uneta: zavrsen.kolicinaUneta ?? zavrsen.kolicina ?? 0,
+        jedinica: zavrsen.jedinica ?? "kom",
         grupa_id: zavrsen.grupaId ?? "",
         broj_procesa_u_grupi: zavrsen.procesi.length,
         procesi_u_grupi: procesiUGrupi,
@@ -155,8 +164,21 @@ export async function dodajZavrsenTask(zavrsen, id, kreiranoMs) {
       };
       if (p.efikasnost !== null && p.efikasnost !== undefined)
         podaci.efikasnost_procenat = p.efikasnost;
+      // The amount in kg, when it is known (entered in kg, or kg per piece set)
+      if (zavrsen.kolicinaKg !== null && zavrsen.kolicinaKg !== undefined)
+        podaci.kolicina_kg = zavrsen.kolicinaKg;
       // Čišćenje etc.: which area was cleaned (kolicina is 0)
       if (zavrsen.prostor) podaci.prostor = String(zavrsen.prostor);
+      // Pakovanje paketa: which package and what this worker put in it
+      if (zavrsen.paket) {
+        podaci.paket_id = String(zavrsen.paket.id ?? "");
+        podaci.primalac = String(zavrsen.paket.primalac ?? "");
+        podaci.paket_stavke = (zavrsen.paket.stavke || []).map((s) => ({
+          proizvod_id: String(s.proizvodId),
+          proizvod_ime: String(s.ime ?? ""),
+          kolicina: Number(s.kolicina) || 0,
+        }));
+      }
       // One fixed id per process: "<queue id>-0", "<queue id>-1", ...
       return [
         dokument(["reports", mesec, "tasks"], id ? `${id}-${i}` : undefined),
@@ -216,6 +238,360 @@ export async function dodajRadnoVreme(radnik, id, kreiranoMs) {
     ]);
   } catch (err) {
     console.warn("dodajRadnoVreme error: ", err);
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// MAGACIN (warehouse)
+//
+// Firestore:
+//   magacin/izlazni                 current stock of the Izlazni magacin:
+//     { stanje: { [proizvod_id]: { ime, jedinica, kg_po_komadu, kolicina,
+//                                  komada, kg } },
+//       popis_ms, popis_datum, popis_vreme, azurirano_ms }
+//   magacin/izlazni/promene/{id}    every change (finished task / by hand)
+//   magacin/izlazni/popisi/{id}     every stock count (Novi popis magacina)
+//   reports/{mesec}/magacin_ulaz/{id}-{n}   Ulazni magacin: one doc per LOT
+//   magacin/ulazni                  Sirovina (Ulazni) magacin as of the last
+//     Popis magacina: { stavke: [{ sirovina_id, sirovina_ime, druga_sirovina,
+//       lot, rok_trajanja, kolicina, jedinica }], popis_ms, popis_datum,
+//       popis_vreme, radnik_id, radnik_ime }
+//   magacin/ulazni/popisi/{id}      every Popis magacina of raw materials
+//
+// Changes are applied in a transaction that first checks whether that change
+// (by its fixed id) was already applied, so a change sent twice by the queue
+// is never counted twice. A change made BEFORE the last stock count is only
+// recorded (primenjeno: false), because the count already includes it.
+// ---------------------------------------------------------------------------
+
+const magacinIzlazni = () => doc(db, "magacin", "izlazni");
+
+// Stock item in the database format (both units, for the Windows app too)
+const stavkaZaBazu = (s, kolicina) => {
+  const jedinica = s.jedinica === "kg" ? "kg" : "kom";
+  const k = Number(s.kgPoKomadu ?? s.kg_po_komadu) || 0;
+  const zaokruzi3 = (n) => Math.round(n * 1000) / 1000;
+  return {
+    ime: String(s.ime ?? ""),
+    jedinica,
+    kg_po_komadu: k,
+    kolicina,
+    komada:
+      jedinica === "kom" ? kolicina : k > 0 ? zaokruzi3(kolicina / k) : null,
+    kg: jedinica === "kg" ? kolicina : k > 0 ? zaokruzi3(kolicina * k) : null,
+  };
+};
+
+// Changes to the stock are sent one at a time, in the order they were made
+// (the sending queue keeps that order), so a stock count and the changes
+// around it always land in the right order.
+let magacinLanac = Promise.resolve();
+const redomUMagacin = (posao) => {
+  const rezultat = magacinLanac
+    .then(() => saRokom(posao(), 60000))
+    .then((r) => r === true);
+  magacinLanac = rezultat.catch(() => {});
+  return rezultat;
+};
+
+// Reads the current Izlazni magacin. Returns { stanje, popisMs } in the app's
+// format (see db/magacin.js), or null if it couldn't be read (no internet).
+export async function procitajIzlazniMagacin() {
+  try {
+    const snimak = await getDoc(magacinIzlazni());
+    if (!snimak.exists()) return { stanje: {}, popisMs: 0 };
+    const podaci = snimak.data();
+    const stanje = {};
+    Object.entries(podaci.stanje || {}).forEach(([id, s]) => {
+      const kolicina = Number(s?.kolicina) || 0;
+      if (kolicina > 0)
+        stanje[id] = {
+          id,
+          ime: String(s.ime ?? ""),
+          jedinica: s.jedinica === "kg" ? "kg" : "kom",
+          kgPoKomadu: Number(s.kg_po_komadu) || 0,
+          kolicina,
+        };
+    });
+    return { stanje, popisMs: Number(podaci.popis_ms) || 0 };
+  } catch (err) {
+    console.warn("procitajIzlazniMagacin error: ", err);
+    return null;
+  }
+}
+
+// One change of the Izlazni magacin (from the sending queue).
+// promena: { izvor: "proces" | "korekcija", proizvodId, ime, jedinica,
+//            kgPoKomadu, promena (+ added / - taken away), razlog,
+//            radnikId, radnikIme, grupaId?, staroStanje?, novoStanje? }
+export async function dodajPromenuMagacina(promena, id, kreiranoMs) {
+  return redomUMagacin(async () => {
+    try {
+      const kreirano = kreiranoMs || Date.now();
+      const { dan } = datumi(kreirano);
+      const zapisRef = doc(db, "magacin", "izlazni", "promene", id);
+      const magacinRef = magacinIzlazni();
+      const proizvodId = String(promena.proizvodId);
+      const kolicinaPromene = Number(promena.promena) || 0;
+      await runTransaction(db, async (t) => {
+        const zapis = await t.get(zapisRef);
+        if (zapis.exists()) return; // already applied (sent twice)
+        const magacin = await t.get(magacinRef);
+        const podaci = magacin.exists() ? magacin.data() : {};
+        const primeni = kreirano >= (Number(podaci.popis_ms) || 0);
+        let staro = null;
+        let novo = null;
+        if (primeni) {
+          staro = Number(podaci.stanje?.[proizvodId]?.kolicina) || 0;
+          const jedinica = promena.jedinica === "kg" ? "kg" : "kom";
+          novo = Math.max(0, staro + kolicinaPromene);
+          novo =
+            jedinica === "kg"
+              ? Math.round(novo * 1000) / 1000
+              : Math.round(novo);
+          t.set(
+            magacinRef,
+            {
+              stanje: {
+                [proizvodId]:
+                  novo > 0 ? stavkaZaBazu(promena, novo) : deleteField(),
+              },
+              azurirano_ms: Date.now(),
+            },
+            { merge: true },
+          );
+        }
+        t.set(zapisRef, {
+          datum: dan,
+          vreme: vremeHMS(new Date(kreirano)),
+          kreirano_ms: kreirano,
+          izvor: promena.izvor ?? "",
+          proizvod_id: proizvodId,
+          proizvod_ime: String(promena.ime ?? ""),
+          jedinica: promena.jedinica === "kg" ? "kg" : "kom",
+          promena: kolicinaPromene,
+          razlog: String(promena.razlog ?? ""),
+          radnik_id: String(promena.radnikId ?? ""),
+          radnik_ime: String(promena.radnikIme ?? ""),
+          grupa_id: String(promena.grupaId ?? ""),
+          // What the worker saw on the tablet (changes made by hand)
+          stanje_pre_na_tabletu: promena.staroStanje ?? null,
+          stanje_posle_na_tabletu: promena.novoStanje ?? null,
+          // Stock in the database before / after this change
+          stanje_pre: staro,
+          stanje_posle: novo,
+          primenjeno: primeni,
+        });
+      });
+      return true;
+    } catch (err) {
+      console.warn("dodajPromenuMagacina error: ", err);
+      return false;
+    }
+  });
+}
+
+// Novi popis magacina (from the sending queue): the counted items replace
+// the whole Izlazni magacin.
+// popis: { stavke: [{ proizvodId, ime, jedinica, kgPoKomadu, kolicina }] }
+export async function dodajPopisMagacina(popis, id, kreiranoMs) {
+  return redomUMagacin(async () => {
+    try {
+      const kreirano = kreiranoMs || Date.now();
+      const { dan } = datumi(kreirano);
+      const vreme = vremeHMS(new Date(kreirano));
+      const zapisRef = doc(db, "magacin", "izlazni", "popisi", id);
+      const magacinRef = magacinIzlazni();
+      const stavke = (popis.stavke || []).filter(
+        (s) => Number(s.kolicina) > 0,
+      );
+      await runTransaction(db, async (t) => {
+        const zapis = await t.get(zapisRef);
+        if (zapis.exists()) return; // already applied (sent twice)
+        const magacin = await t.get(magacinRef);
+        const podaci = magacin.exists() ? magacin.data() : {};
+        // An older count that arrives late doesn't replace a newer one
+        const primeni = kreirano >= (Number(podaci.popis_ms) || 0);
+        if (primeni) {
+          const stanje = {};
+          stavke.forEach((s) => {
+            stanje[String(s.proizvodId)] = stavkaZaBazu(s, Number(s.kolicina));
+          });
+          // No merge: everything that was there before is replaced
+          t.set(magacinRef, {
+            stanje,
+            popis_ms: kreirano,
+            popis_datum: dan,
+            popis_vreme: vreme,
+            popis_id: id,
+            azurirano_ms: Date.now(),
+          });
+        }
+        t.set(zapisRef, {
+          datum: dan,
+          vreme,
+          kreirano_ms: kreirano,
+          broj_stavki: stavke.length,
+          stavke: stavke.map((s) => ({
+            proizvod_id: String(s.proizvodId),
+            ...stavkaZaBazu(s, Number(s.kolicina)),
+          })),
+          primenjeno: primeni,
+        });
+      });
+      return true;
+    } catch (err) {
+      console.warn("dodajPopisMagacina error: ", err);
+      return false;
+    }
+  });
+}
+
+// Popis magacina sirovina (Ulazni / Sirovina magacin), from the sending
+// queue: the counted LOTs replace the whole raw material stock.
+// popis: { radnikId, radnikIme, stavke: [{ sirovinaId, sirovinaIme,
+//          drugaSirovina, lot, rokTrajanja, kolicina, jedinica }] }
+export async function dodajPopisSirovina(popis, id, kreiranoMs) {
+  return redomUMagacin(async () => {
+    try {
+      const kreirano = kreiranoMs || Date.now();
+      const { dan } = datumi(kreirano);
+      const vreme = vremeHMS(new Date(kreirano));
+      const zapisRef = doc(db, "magacin", "ulazni", "popisi", id);
+      const magacinRef = doc(db, "magacin", "ulazni");
+      const stavke = (popis.stavke || []).map((s) => ({
+        sirovina_id: String(s.sirovinaId ?? ""),
+        sirovina_ime: String(s.sirovinaIme ?? ""),
+        druga_sirovina: !!s.drugaSirovina, // typed by hand, not from the list
+        lot: String(s.lot ?? ""),
+        rok_trajanja: String(s.rokTrajanja ?? ""), // "dd.mm.gggg."
+        kolicina: Number(s.kolicina) || 0,
+        jedinica: s.jedinica === "kom" ? "kom" : "kg",
+      }));
+      const podaciPopisa = {
+        stavke,
+        broj_stavki: stavke.length,
+        radnik_id: String(popis.radnikId ?? ""),
+        radnik_ime: String(popis.radnikIme ?? ""),
+      };
+      await runTransaction(db, async (t) => {
+        const zapis = await t.get(zapisRef);
+        if (zapis.exists()) return; // already applied (sent twice)
+        const magacin = await t.get(magacinRef);
+        const podaci = magacin.exists() ? magacin.data() : {};
+        // An older count that arrives late doesn't replace a newer one
+        const primeni = kreirano >= (Number(podaci.popis_ms) || 0);
+        if (primeni) {
+          // No merge: everything that was there before is replaced
+          t.set(magacinRef, {
+            ...podaciPopisa,
+            popis_ms: kreirano,
+            popis_datum: dan,
+            popis_vreme: vreme,
+            popis_id: id,
+            azurirano_ms: Date.now(),
+          });
+        }
+        t.set(zapisRef, {
+          ...podaciPopisa,
+          datum: dan,
+          vreme,
+          kreirano_ms: kreirano,
+          primenjeno: primeni,
+        });
+      });
+      return true;
+    } catch (err) {
+      console.warn("dodajPopisSirovina error: ", err);
+      return false;
+    }
+  });
+}
+
+// Unos u magacin (Ulazni magacin), from the sending queue: one document per
+// item (LOT), all with the same unos_id.
+// unos: { radnikId, radnikIme, stavke: [{ sirovinaId, sirovinaIme,
+//         drugaSirovina, lot, rokTrajanja, komentar }] }
+export async function dodajUlazUMagacin(unos, id, kreiranoMs) {
+  try {
+    const kreirano = kreiranoMs || Date.now();
+    const { mesec, dan } = datumi(kreirano);
+    const vreme = vremeHMS(new Date(kreirano));
+    const stavke = unos.stavke || [];
+    return await upisi(
+      mesec,
+      stavke.map((s, i) => [
+        dokument(
+          ["reports", mesec, "magacin_ulaz"],
+          id ? `${id}-${i}` : undefined,
+        ),
+        {
+          datum: dan,
+          vreme,
+          unos_id: id ?? "",
+          redni_broj: i + 1,
+          broj_stavki: stavke.length,
+          sirovina_id: String(s.sirovinaId ?? ""),
+          sirovina_ime: String(s.sirovinaIme ?? ""),
+          druga_sirovina: !!s.drugaSirovina, // typed by hand, not from the list
+          lot: String(s.lot ?? ""),
+          rok_trajanja: String(s.rokTrajanja ?? ""), // "dd.mm.gggg."
+          komentar: String(s.komentar ?? ""),
+          radnik_id: String(unos.radnikId ?? ""),
+          radnik_ime: String(unos.radnikIme ?? ""),
+        },
+      ]),
+    );
+  } catch (err) {
+    console.warn("dodajUlazUMagacin error: ", err);
+    return false;
+  }
+}
+
+// A finished package (Pakovanje paketa), from the sending queue:
+// reports/{mesec}/paketi/{id}. Each packer's own time and quantity are in
+// their task records (tasks, with paket_id).
+export async function dodajPaket(paket, id, kreiranoMs) {
+  try {
+    const kreirano = kreiranoMs || Date.now();
+    const { mesec, dan } = datumi(kreirano);
+    const stavka = (s) => ({
+      proizvod_id: String(s.proizvodId),
+      proizvod_ime: String(s.ime ?? ""),
+      kolicina: Number(s.kolicina) || 0,
+    });
+    return await upisi(mesec, [
+      [
+        dokument(["reports", mesec, "paketi"], id),
+        {
+          datum: dan,
+          paket_id: String(paket.paketId ?? ""),
+          primalac: String(paket.primalac ?? ""),
+          primalac_id: String(paket.primalacId ?? ""),
+          drugi_primalac: !!paket.drugiPrimalac, // typed, not from the list
+          pocetak: String(paket.pocetak ?? ""),
+          kraj: String(paket.kraj ?? ""),
+          ukupno_komada: Number(paket.ukupnoKomada) || 0,
+          stavke: (paket.stavke || []).map(stavka),
+          // Every "Ubaci u paket": when, who and what
+          unosi: (paket.unosi || []).map((u) => ({
+            vreme: String(u.vreme ?? ""),
+            radnici: (u.radnici || []).map((r) => ({
+              id: String(r.id),
+              ime: String(r.ime ?? ""),
+            })),
+            stavke: (u.stavke || []).map(stavka),
+          })),
+          radnici: (paket.radnici || []).map((r) => ({
+            id: String(r.id),
+            ime: String(r.ime ?? ""),
+          })),
+        },
+      ],
+    ]);
+  } catch (err) {
+    console.warn("dodajPaket error: ", err);
     return false;
   }
 }

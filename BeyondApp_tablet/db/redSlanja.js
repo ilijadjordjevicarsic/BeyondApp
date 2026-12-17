@@ -15,6 +15,11 @@ import {
   dodajRadnoVreme,
   dodajNoviTransport,
   dodajNovuAktivnosti,
+  dodajUlazUMagacin,
+  dodajPromenuMagacina,
+  dodajPopisMagacina,
+  dodajPopisSirovina,
+  dodajPaket,
   saRokom,
 } from "./backend";
 
@@ -28,6 +33,11 @@ const posiljaoci = {
   smena: dodajRadnoVreme,
   transport: dodajNoviTransport,
   aktivnost: dodajNovuAktivnosti,
+  magacinUlaz: dodajUlazUMagacin, // Unos u magacin (Ulazni magacin)
+  magacinPromena: dodajPromenuMagacina, // Izlazni magacin: amount changed
+  magacinPopis: dodajPopisMagacina, // Izlazni magacin: Novi popis magacina
+  magacinSirovinaPopis: dodajPopisSirovina, // Sirovina magacin: Popis magacina
+  paket: dodajPaket, // Pakovanje paketa: finished package
 };
 
 let red = null; // [{ id, tip, podaci, kreiranoMs, pokusaji }]
@@ -142,6 +152,14 @@ export function pratiBrojNaCekanju(f) {
   slusaoci.add(f);
   ucitaj().then(() => f(red.length));
   return () => slusaoci.delete(f);
+}
+
+// Is any record of these types still waiting to be sent? (e.g. the Izlazni
+// magacin screen doesn't replace its stock with the database's while its own
+// changes haven't reached the database yet)
+export async function imaNaCekanju(tipovi) {
+  await ucitaj();
+  return red.some((s) => tipovi.includes(s.tip));
 }
 
 // Start the periodic sending (called once when the app starts)

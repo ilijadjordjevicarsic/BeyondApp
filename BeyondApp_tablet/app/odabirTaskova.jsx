@@ -23,11 +23,12 @@ const OdabirTaskova = () => {
   const { state, dispatch } = useStateContext();
   const insets = useSafeAreaInsets();
 
-  // The worker's unfinished tasks: at most one active, the rest paused by hand
+  // The worker's unfinished tasks: running ones (usually one, more when a
+  // paused one was continued with Nastavi held for 2s), the rest paused by hand
   const mojiTaskovi = state.trenutniTaskovi.filter(
     (item) => item.radnikId === state.trenutniRadnik.id,
   );
-  const aktivni = mojiTaskovi.find((t) => !t.rucnoPauziran);
+  const aktivni = mojiTaskovi.filter((t) => !t.rucnoPauziran);
   const pauzirani = mojiTaskovi.filter((t) => t.rucnoPauziran);
 
   const [izabraniTab, setIzabraniTab] = useState(1); // "Prerada", as before
@@ -97,8 +98,8 @@ const OdabirTaskova = () => {
             },
           ]}
         >
-          {aktivni ? (
-            // A task is running: it on top, paused ones below (all scrolls)
+          {aktivni.length > 0 ? (
+            // Running tasks on top, paused ones below (all scrolls)
             <ScrollView
               id="selekcija"
               style={styles.taskView}
@@ -107,12 +108,16 @@ const OdabirTaskova = () => {
                 { paddingBottom: razmak.xl + insets.bottom },
               ]}
             >
-              <DefaultText style={styles.uTokuNaslov}>Proces u toku</DefaultText>
-              <ZapocetTask
-                trenutniTask={aktivni}
-                key={aktivni.grupaId ?? aktivni.taskId}
-                callback={nista}
-              />
+              <DefaultText style={styles.uTokuNaslov}>
+                {aktivni.length > 1 ? "Procesi u toku" : "Proces u toku"}
+              </DefaultText>
+              {aktivni.map((item) => (
+                <ZapocetTask
+                  trenutniTask={item}
+                  key={item.grupaId ?? item.taskId}
+                  callback={nista}
+                />
+              ))}
               {pauzirani.length > 0 && (
                 <>
                   <DefaultText style={[styles.uTokuNaslov, styles.drugiNaslov]}>

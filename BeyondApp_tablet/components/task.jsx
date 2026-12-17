@@ -11,7 +11,10 @@ import { ACTIONS } from "../db/state";
 import { useStateContext } from "../db/state";
 import { DefaultText } from "./text";
 import FiksniModal from "./fiksniModal";
+import Kvacica from "./kvacica";
+import Iks from "./iks";
 import Dugme from "./dugme";
+import IzborPaketaModal from "./izborPaketaModal";
 import { boje, font, radijus, razmak, senka, visina } from "../constants/theme";
 
 // props = ime, procesi, item, osoba, callback
@@ -61,6 +64,8 @@ const Task = (props) => {
       radnikId: props.osoba.id,
       radnikIme: props.osoba.ime,
       sirovinaIme: props.ime,
+      // Prerada / Pakovanje products go into the Izlazni magacin when finished
+      proizvodId: props.item.id,
       kgPoKomadu: props.item.kgPoKomadu,
       mernaJedinica: props.item.mernaJedinica,
       nacinUnosa: props.item.nacinUnosa, // e.g. "prostor" for Čišćenje
@@ -73,6 +78,27 @@ const Task = (props) => {
   const p = props.item || {};
   const velicina = velicinaTekst(p.kgPoKomadu);
   const ambalaza = [p.ambalaza, p.tipAmbalaze].filter(Boolean).join(" · ");
+
+  // Pakovanje paketa: pick who the package is for (a started one is joined)
+  if (p.nacinUnosa === "paket")
+    return (
+      <Pressable
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.task, pressed && styles.taskPritisnut]}
+        onPress={() => setModalVisible(true)}
+      >
+        <DefaultText style={styles.taskText} numberOfLines={1}>
+          {props.ime}
+        </DefaultText>
+        <DefaultText style={styles.strelica}>›</DefaultText>
+        <IzborPaketaModal
+          visible={modalVisible}
+          osoba={props.osoba}
+          onZatvori={() => setModalVisible(false)}
+          onZapoceto={props.callback}
+        />
+      </Pressable>
+    );
 
   return (
     <Pressable
@@ -124,7 +150,7 @@ const Task = (props) => {
               ]}
               onPress={zatvori}
             >
-              <DefaultText style={styles.xBtnText}>✕</DefaultText>
+              <Iks velicina={16} boja={boje.tekstSporedni} />
             </Pressable>
           </View>
 
@@ -152,7 +178,7 @@ const Task = (props) => {
                     >
                       <View style={[styles.kruzic, izabran && styles.kruzicIzabran]}>
                         {izabran && (
-                          <DefaultText style={styles.kruzicTxt}>✓</DefaultText>
+                          <Kvacica velicina={18} boja={boje.bela} />
                         )}
                       </View>
                       <DefaultText
@@ -338,11 +364,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  xBtnText: {
-    color: boje.tekstSporedni,
-    fontSize: font.veliki,
-    fontWeight: "700",
-  },
   razdelnik: {
     height: 1,
     backgroundColor: boje.ivica,
@@ -392,11 +413,6 @@ const styles = StyleSheet.create({
   kruzicIzabran: {
     backgroundColor: boje.plava,
     borderColor: boje.plava,
-  },
-  kruzicTxt: {
-    color: boje.bela,
-    fontSize: 15,
-    fontWeight: "700",
   },
   procesTxt: {
     flex: 1,

@@ -1,9 +1,16 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useReducer } from "react";
 import radnici from "./radnici";
-import { vremeHMS, pregledSmene } from "./izvestaj";
+import {
+  vremeHMS,
+  pregledSmene,
+  zaustaviInterval,
+  pokreniInterval,
+} from "./izvestaj";
 import { ucitajSve, sacuvajStanje } from "./trajno";
 import { pokreniSlanje } from "./redSlanja";
+import { prazanMagacin, primeniPromenu, primeniPopis } from "./magacin";
+import { paketniTask } from "./paketi";
 
 export const ACTIONS = {
   RV_START: "rv_start",
@@ -21,6 +28,12 @@ export const ACTIONS = {
   PAUZA_END: "pauza_end",
   TASK_PAUZA: "task_pauza",
   TASK_NASTAVI: "task_nastavi",
+  MAGACIN_PROMENA: "magacin_promena",
+  MAGACIN_POPIS: "magacin_popis",
+  MAGACIN_UCITAJ: "magacin_ucitaj",
+  PAKET_ZAPOCNI: "paket_zapocni",
+  PAKET_UBACI: "paket_ubaci",
+  PAKET_ZATVORI: "paket_zatvori",
 };
 
 const StateContext = createContext();
@@ -69,6 +82,52 @@ export const napraviZavrsenuSmenu = (state, opcije) => {
       komercijalista: true,
     };
   return osoba;
+};
+
+// New running task. podaci: { radnikId, radnikIme, sirovinaIme, proizvodId,
+// kgPoKomadu, mernaJedinica, nacinUnosa, procesi, paketId?, primalac? }
+const napraviTask = (state, podaci, sada) => {
+  const naPauzi = !!state.radnici.find((r) => r.id == podaci.radnikId)?.pauza;
+  const procesi = podaci.procesi.map((p) => ({
+    id: String(p.id),
+    ime: p.ime,
+    normativ: Number(p.normativ) || 0,
+    // Process unit, else the product unit, else pieces
+    mernaJedinica: p.mernaJedinica || podaci.mernaJedinica || "kom",
+  }));
+  return {
+    grupaId: `${podaci.radnikId}-${sada.getTime()}`,
+    radnikId: podaci.radnikId,
+    radnikIme: podaci.radnikIme,
+    sirovinaIme: podaci.sirovinaIme,
+    // Product id: a finished Prerada / Pakovanje task adds its quantity to
+    // the Izlazni magacin (db/magacin.js)
+    proizvodId:
+      podaci.proizvodId !== undefined && podaci.proizvodId !== null
+        ? String(podaci.proizvodId)
+        : undefined,
+    kgPoKomadu: Number(podaci.kgPoKomadu) || 0,
+    // "prostor": time + which area (Čišćenje), "vreme": only time,
+    // "paket": a package (Pakovanje paketa), else a quantity
+    nacinUnosa: podaci.nacinUnosa || "kolicina",
+    procesi: procesi,
+    // Kept for the screens that show a single id/name
+    taskId: procesi[0].id,
+    taskIme: procesi.map((p) => p.ime).join(" + "),
+    pocetakTaska: vremeHMS(sada),
+    pocetakMs: sada.getTime(),
+    // Started while the worker is on a pause: timer waits for its end
+    pauzaOdMs: naPauzi ? sada.getTime() : null,
+    pauzeMs: 0,
+    // Running stretches (db/izvestaj.js), so overlapping processes are
+    // counted once in the shift overview
+    intervali: [],
+    aktivnoOdMs: naPauzi ? null : sada.getTime(),
+    // Package task: which package, and what this worker put in it
+    ...(podaci.paketId
+      ? { paketId: podaci.paketId, primalac: podaci.primalac, uPaketu: [] }
+      : {}),
+  };
 };
 
 export const reducer = (state, action) => {
@@ -128,48 +187,21 @@ export const reducer = (state, action) => {
       return tempState;
     }
     case ACTIONS.TASK_START: {
-      // Only ONE active task per worker (a task can contain several processes
-      // done at the same time, sharing one timer). Paused tasks don't count:
-      // a task can be paused (TASK_PAUZA) to start a new one.
+      // Only ONE active task per worker when starting (a task can contain
+      // several processes done at the same time, sharing one timer). Paused
+      // tasks don't count: a task can be paused (TASK_PAUZA) to start a new
+      // one. Afterwards a paused one can run alongside (TASK_NASTAVI zajedno).
       if (
         state.trenutniTaskovi.some(
           (t) => t.radnikId === action.radnikId && !t.rucnoPauziran,
         )
       )
         return state;
-      const sada = new Date();
-      const procesi = action.procesi.map((p) => ({
-        id: String(p.id),
-        ime: p.ime,
-        normativ: Number(p.normativ) || 0,
-        // Process unit, else the product unit, else pieces
-        mernaJedinica: p.mernaJedinica || action.mernaJedinica || "kom",
-      }));
       return {
         ...state,
         trenutniTaskovi: [
           ...state.trenutniTaskovi,
-          {
-            grupaId: `${action.radnikId}-${sada.getTime()}`,
-            radnikId: action.radnikId,
-            radnikIme: action.radnikIme,
-            sirovinaIme: action.sirovinaIme,
-            kgPoKomadu: Number(action.kgPoKomadu) || 0,
-            // "prostor": only time + which area (no quantity), e.g. Čišćenje
-            nacinUnosa: action.nacinUnosa || "kolicina",
-            procesi: procesi,
-            // Kept for the screens that show a single id/name
-            taskId: procesi[0].id,
-            taskIme: procesi.map((p) => p.ime).join(" + "),
-            pocetakTaska: vremeHMS(sada),
-            pocetakMs: sada.getTime(),
-            // Started while the worker is on a pause: timer waits for its end
-            pauzaOdMs: state.radnici.find((r) => r.id == action.radnikId)
-              ?.pauza
-              ? sada.getTime()
-              : null,
-            pauzeMs: 0,
-          },
+          napraviTask(state, action, new Date()),
         ],
       };
     }
@@ -182,8 +214,14 @@ export const reducer = (state, action) => {
       // the caller also sends it to the database (dodajZavrsenTask).
       return {
         ...state,
+        // By grupaId too: the task object may have been replaced meanwhile
         trenutniTaskovi: state.trenutniTaskovi.filter(
-          (item) => item !== action.trenutniTask,
+          (item) =>
+            item !== action.trenutniTask &&
+            !(
+              action.trenutniTask?.grupaId &&
+              item.grupaId === action.trenutniTask.grupaId
+            ),
         ),
         zavrseniTaskovi: [
           ...(state.zavrseniTaskovi || []),
@@ -251,7 +289,7 @@ export const reducer = (state, action) => {
         ),
         trenutniTaskovi: state.trenutniTaskovi.map((t) =>
           t.radnikId == action.id && !t.pauzaOdMs
-            ? { ...t, pauzaOdMs: sada.getTime() }
+            ? { ...zaustaviInterval(t, sada.getTime()), pauzaOdMs: sada.getTime() }
             : t,
         ),
       };
@@ -283,7 +321,7 @@ export const reducer = (state, action) => {
           // Tasks paused by hand stay paused after the worker's break
           t.radnikId == action.id && t.pauzaOdMs && !t.rucnoPauziran
             ? {
-                ...t,
+                ...pokreniInterval(t, ms),
                 pauzeMs: (t.pauzeMs || 0) + (ms - t.pauzaOdMs),
                 pauzaOdMs: null,
               }
@@ -298,14 +336,19 @@ export const reducer = (state, action) => {
         ...state,
         trenutniTaskovi: state.trenutniTaskovi.map((t) =>
           t.grupaId === action.grupaId && !t.rucnoPauziran
-            ? { ...t, rucnoPauziran: true, pauzaOdMs: t.pauzaOdMs ?? sada }
+            ? {
+                ...zaustaviInterval(t, sada),
+                rucnoPauziran: true,
+                pauzaOdMs: t.pauzaOdMs ?? sada,
+              }
             : t,
         ),
       };
     }
     case ACTIONS.TASK_NASTAVI: {
-      // Continue a paused task. Only one task can be active, so the worker's
-      // other active task (if any) is paused at the same moment.
+      // Continue a paused task. Normally the worker's other running task is
+      // paused at the same moment. With action.zajedno (Nastavi held for 2s)
+      // the others keep running: both processes count time at the same time.
       const sada = Date.now();
       const radnikNaPauzi = state.radnici.find(
         (r) => r.id == action.radnikId,
@@ -318,18 +361,125 @@ export const reducer = (state, action) => {
             // Worker still on a break: the timer continues when the break ends
             if (radnikNaPauzi) return { ...t, rucnoPauziran: false };
             return {
-              ...t,
+              ...pokreniInterval(t, sada),
               rucnoPauziran: false,
               pauzeMs:
                 (t.pauzeMs || 0) + (t.pauzaOdMs ? sada - t.pauzaOdMs : 0),
               pauzaOdMs: null,
             };
           }
-          if (!t.rucnoPauziran)
-            return { ...t, rucnoPauziran: true, pauzaOdMs: t.pauzaOdMs ?? sada };
+          if (!t.rucnoPauziran && !action.zajedno)
+            return {
+              ...zaustaviInterval(t, sada),
+              rucnoPauziran: true,
+              pauzaOdMs: t.pauzaOdMs ?? sada,
+            };
           return t;
         }),
       };
+    }
+    case ACTIONS.MAGACIN_PROMENA: {
+      // Izlazni magacin: amount added / taken away (finished task, or a
+      // change made by hand). The same change is sent to the database.
+      return {
+        ...state,
+        magacin: primeniPromenu(state.magacin, action.promena),
+      };
+    }
+    case ACTIONS.MAGACIN_POPIS: {
+      // Novi popis magacina: the counted items replace the whole stock
+      return { ...state, magacin: primeniPopis(state.magacin, action.popis) };
+    }
+    case ACTIONS.MAGACIN_UCITAJ: {
+      // Current stock read from the database (izlazniMagacin.jsx)
+      return {
+        ...state,
+        magacin: {
+          ...prazanMagacin,
+          ...state.magacin,
+          stanje: action.magacin.stanje,
+          popisMs: action.magacin.popisMs,
+        },
+      };
+    }
+    case ACTIONS.PAKET_ZAPOCNI: {
+      // A worker starts packing (Pakovanje paketa in Ostalo): the package is
+      // created if it's new (action.paket with a new id), and the worker gets
+      // their own running task for it
+      const sada = new Date();
+      const paketi = { ...(state.paketi || {}) };
+      const paket = paketi[action.paket.id] ?? {
+        ...action.paket,
+        pocetakMs: sada.getTime(),
+        pocetak: vremeHMS(sada),
+        unosi: [],
+      };
+      paketi[paket.id] = paket;
+      const vecPakuje = state.trenutniTaskovi.some(
+        (t) => t.paketId === paket.id && t.radnikId == action.radnik.id,
+      );
+      const imaAktivan = state.trenutniTaskovi.some(
+        (t) => t.radnikId == action.radnik.id && !t.rucnoPauziran,
+      );
+      if (vecPakuje || imaAktivan) return { ...state, paketi };
+      return {
+        ...state,
+        paketi,
+        trenutniTaskovi: [
+          ...state.trenutniTaskovi,
+          napraviTask(state, paketniTask(paket, action.radnik), sada),
+        ],
+      };
+    }
+    case ACTIONS.PAKET_UBACI: {
+      // Products put into a package by one or more workers: added to the
+      // package, and to each worker's task for it. A worker without a task
+      // for this package gets one (running alongside whatever they do).
+      const paket = state.paketi?.[action.paketId];
+      if (!paket || !action.stavke?.length || !action.radnici?.length)
+        return state;
+      const sada = new Date();
+      const taskovi = [...state.trenutniTaskovi];
+      action.radnici.forEach((r) => {
+        const i = taskovi.findIndex(
+          (t) => t.paketId === paket.id && t.radnikId == r.id,
+        );
+        if (i >= 0)
+          taskovi[i] = {
+            ...taskovi[i],
+            uPaketu: [...(taskovi[i].uPaketu || []), ...action.stavke],
+          };
+        else
+          taskovi.push({
+            ...napraviTask(state, paketniTask(paket, r), sada),
+            uPaketu: [...action.stavke],
+          });
+      });
+      return {
+        ...state,
+        trenutniTaskovi: taskovi,
+        paketi: {
+          ...state.paketi,
+          [paket.id]: {
+            ...paket,
+            unosi: [
+              ...(paket.unosi || []),
+              {
+                stavke: action.stavke,
+                radnici: action.radnici,
+                ms: sada.getTime(),
+                vreme: vremeHMS(sada),
+              },
+            ],
+          },
+        },
+      };
+    }
+    case ACTIONS.PAKET_ZATVORI: {
+      // Package finished (db/paketiAkcije.js already ended the tasks)
+      const paketi = { ...(state.paketi || {}) };
+      delete paketi[action.paketId];
+      return { ...state, paketi };
     }
     case ACTIONS.UCITAJ_STANJE: {
       // State saved on the device before the app was closed (db/trajno.js)
@@ -347,6 +497,10 @@ const initState = {
   lastActionResult: null,
   transport: null,
   komAktivnosti: false,
+  // Izlazni magacin (db/magacin.js); also kept in the database
+  magacin: prazanMagacin,
+  // Open packages (db/paketi.js), shared by all workers on the tablet
+  paketi: {},
 };
 
 const StateManager = (props) => {

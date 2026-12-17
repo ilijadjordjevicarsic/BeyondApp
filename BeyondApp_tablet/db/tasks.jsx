@@ -135,7 +135,7 @@ const tasks = {
         {
           id: "8606108844779-1",
           ime: "Pravljenje miksa",
-          normativ: 0,
+          normativ: 10000,
           mernaJedinica: "kg",
         },
         {
@@ -1301,6 +1301,8 @@ const tasks = {
     {
       id: "8606102168260",
       ime: "Musli bar natura 1kg",
+      // Izlazni magacin: this process adds the finished amount
+      zavrsniProces: "Pakovanje transportno",
       punNaziv: "Musli bar – natura 1.0 kg / Beyond",
       source: require("../assets/photos/musliBarNatura1.jpg"),
       mernaJedinica: "kg",
@@ -1349,6 +1351,8 @@ const tasks = {
     {
       id: "8606102168420",
       ime: "Musli bar brusnica 1kg",
+      // Izlazni magacin: this process adds the finished amount
+      zavrsniProces: "Pakovanje transportno",
       punNaziv: "Musli bar – brusnica 1.0 kg / Beyond",
       source: require("../assets/photos/musliBarBrusnica1.jpg"),
       mernaJedinica: "kg",
@@ -1397,6 +1401,8 @@ const tasks = {
     {
       id: "8606102168239",
       ime: "Kokos kocke 1kg",
+      // Izlazni magacin: this process adds the finished amount
+      zavrsniProces: "Pakovanje transportno",
       punNaziv: "Kokos kocke 1.0 kg / Beyond",
       source: require("../assets/photos/kokosKocke1.jpg"),
       mernaJedinica: "kg",
@@ -2197,6 +2203,12 @@ const tasks = {
       pdv: 0.2,
       procesi: [
         {
+          id: "8606102168116-11",
+          ime: "Priprema smese za burgere",
+          normativ: 0,
+          mernaJedinica: "kg",
+        },
+        {
           id: "8606102168116-1",
           ime: "Izrada mase za burgere",
           normativ: 0,
@@ -2229,6 +2241,12 @@ const tasks = {
         {
           id: "8606102168116-6",
           ime: "Vakumiranje",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
+          id: "8606102168116-10",
+          ime: "Sušenje",
           normativ: 0,
           mernaJedinica: "kom",
         },
@@ -2269,6 +2287,12 @@ const tasks = {
       pdv: 0.2,
       procesi: [
         {
+          id: "8606102168123-11",
+          ime: "Priprema smese za burgere",
+          normativ: 0,
+          mernaJedinica: "kg",
+        },
+        {
           id: "8606102168123-1",
           ime: "Izrada mase za burgere",
           normativ: 0,
@@ -2301,6 +2325,12 @@ const tasks = {
         {
           id: "8606102168123-6",
           ime: "Vakumiranje",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
+          id: "8606102168123-10",
+          ime: "Sušenje",
           normativ: 0,
           mernaJedinica: "kom",
         },
@@ -2367,6 +2397,12 @@ const tasks = {
         {
           id: "8606102168130-5",
           ime: "Pasterizacija",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
+          id: "8606102168130-9",
+          ime: "Sušenje",
           normativ: 0,
           mernaJedinica: "kom",
         },
@@ -2443,6 +2479,12 @@ const tasks = {
           mernaJedinica: "kom",
         },
         {
+          id: "8606102168147-10",
+          ime: "Sušenje",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
           id: "8606102168147-7",
           ime: "Etiketiranje",
           normativ: 0,
@@ -2499,6 +2541,12 @@ const tasks = {
         {
           id: "8606102168215-4",
           ime: "Pasterizacija",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
+          id: "8606102168215-8",
+          ime: "Sušenje",
           normativ: 0,
           mernaJedinica: "kom",
         },
@@ -2569,6 +2617,12 @@ const tasks = {
           mernaJedinica: "kom",
         },
         {
+          id: "8606102168192-9",
+          ime: "Sušenje",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
           id: "8606102168192-6",
           ime: "Etiketiranje",
           normativ: 0,
@@ -2635,6 +2689,12 @@ const tasks = {
           mernaJedinica: "kom",
         },
         {
+          id: "8606102168178-9",
+          ime: "Sušenje",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
           id: "8606102168178-6",
           ime: "Etiketiranje",
           normativ: 0,
@@ -2691,6 +2751,12 @@ const tasks = {
         {
           id: "8606102168154-4",
           ime: "Vakumiranje",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
+          id: "8606102168154-8",
+          ime: "Sušenje",
           normativ: 0,
           mernaJedinica: "kom",
         },
@@ -2752,6 +2818,12 @@ const tasks = {
         {
           id: "tempehSirovi200-4",
           ime: "Pasterizacija",
+          normativ: 0,
+          mernaJedinica: "kom",
+        },
+        {
+          id: "tempehSirovi200-8",
+          ime: "Sušenje",
           normativ: 0,
           mernaJedinica: "kom",
         },
@@ -4466,6 +4538,8 @@ const tasks = {
     {
       id: "9002823001050",
       ime: "Neera sirup 500ml",
+      // Always listed in the Izlazni magacin (also with 0), to change by hand
+      uvekUMagacinu: true,
       punNaziv: "Neera sirup 500 ml (100% prirodan sirup palme i javora)",
       source: require("../assets/photos/neeraSirup500.png"),
       mernaJedinica: "kom",
@@ -4490,6 +4564,8 @@ const tasks = {
     {
       id: "8606108262139",
       ime: "Brezina voda 330ml",
+      // Always listed in the Izlazni magacin (also with 0), to change by hand
+      uvekUMagacinu: true,
       punNaziv: "Brezina voda natural 330ml organic",
       source: require("../assets/photos/brezinaVoda330.jpg"),
       mernaJedinica: "kom",
@@ -4989,6 +5065,8 @@ const tasks = {
     {
       id: "8606103357014",
       ime: "Nera čaj 60g",
+      // Always listed in the Izlazni magacin (also with 0), to change by hand
+      uvekUMagacinu: true,
       punNaziv:
         "Nera čaj 60 g (diabetes mellitus - za smanjenje šećera u krvi)",
       source: require("../assets/photos/neraCaj60.jpg"),
@@ -5024,6 +5102,20 @@ const tasks = {
       id: 4002,
       ime: "Pasterizacija",
       mernaJedinica: "kom",
+    },
+    {
+      id: 4003,
+      ime: "Rad u vešeraju",
+      mernaJedinica: "kom",
+      // Only time is measured: at the end nothing is entered (no quantity)
+      nacinUnosa: "vreme",
+    },
+    {
+      id: 4004,
+      ime: "Pakovanje paketa",
+      mernaJedinica: "kom",
+      // Choose a recipient; the package is shared by everyone (db/paketi.js)
+      nacinUnosa: "paket",
     },
   ],
 };

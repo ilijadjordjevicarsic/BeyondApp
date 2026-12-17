@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { View, FlatList, TextInput, Pressable, StyleSheet } from "react-native";
 import Task from "./task";
+import Iks from "./iks";
 import { DefaultText } from "./text";
 import { boje, font, radijus, razmak, visina } from "../constants/theme";
 
@@ -47,7 +48,7 @@ const TaskLista = ({ items, osoba, callback, zaglavlje, dnoPadding = 0 }) => {
         />
         {pretraga.length > 0 && (
           <Pressable style={styles.obrisiBtn} onPress={() => setPretraga("")}>
-            <DefaultText style={styles.obrisiTxt}>✕</DefaultText>
+            <Iks velicina={16} boja={boje.navy} />
           </Pressable>
         )}
       </View>
@@ -114,11 +115,6 @@ const styles = StyleSheet.create({
     backgroundColor: boje.onemoguceno,
     alignItems: "center",
     justifyContent: "center",
-  },
-  obrisiTxt: {
-    color: boje.navy,
-    fontSize: font.veliki,
-    fontWeight: "700",
   },
   nemaRezultata: {
     fontSize: font.podnaslov,

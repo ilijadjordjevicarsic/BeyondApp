@@ -92,7 +92,9 @@ const UnosRadnika = () => {
       if (pocetniIdRadnika == "3") return true;
       let b = state.radnici.find((radnik) => radnik.id == item.id);
       if (!b) return true;
-    });
+    })
+    // Alphabetical by name, Serbian order (C, Č, Ć, D, Dž, Đ, ... S, Š, Z, Ž)
+    .sort((a, b) => a.ime.localeCompare(b.ime, "sr-Latn"));
   useEffect(() => {
     setNumColumns(filteredRadnici.length % 3 === 0 ? 3 : 2);
   }, [, filteredRadnici, modalVisible]);

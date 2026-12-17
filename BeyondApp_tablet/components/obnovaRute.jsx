@@ -42,6 +42,14 @@ const koraciDo = (ruta, state) => {
             }),
           ]
         : [radnici];
+    // Magacin screens (opened from radniciPage)
+    case "/magacin":
+      return lokacija ? [radnici, push("/magacin")] : [];
+    case "/ulazniMagacin":
+    case "/izlazniMagacin":
+      return lokacija
+        ? [radnici, push("/magacin"), push(ruta.pathname)]
+        : [];
     case "/unosRadnika":
       if (lokacija === "Teren") return [push("/unosRadnika")];
       return lokacija ? [radnici, push("/unosRadnika")] : [];
