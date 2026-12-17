@@ -120,6 +120,9 @@ const radnici = [
     ime: "Snežana",
     flagI: true,
     pozadina: "",
+    // Also listed in Niš (Niš normally shows only ids starting with "1"),
+    // so her shift and processes are recorded like everyone else's
+    iUNisu: true,
   },
 ];
 export default radnici;

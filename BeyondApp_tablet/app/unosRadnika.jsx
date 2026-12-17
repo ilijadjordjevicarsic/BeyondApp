@@ -78,9 +78,11 @@ const UnosRadnika = () => {
       if (pocetniIdRadnika == "3") {
         return item.komercijalista == true;
       }
-      // Niš: production workers only (commercial workers log in via Teren)
+      // Niš: production workers only (commercial workers log in via Teren);
+      // iUNisu: listed in Niš although the id doesn't start with "1"
       return (
-        item.id.startsWith(pocetniIdRadnika) &&
+        (item.id.startsWith(pocetniIdRadnika) ||
+          (pocetniIdRadnika == "1" && item.iUNisu == true)) &&
         item.flagI == true &&
         !item.komercijalista
       );

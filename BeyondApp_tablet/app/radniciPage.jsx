@@ -53,7 +53,11 @@ const RadniciPage = () => {
     });
     const jeKomercijalista = temp?.komercijalista == true;
     if (pocetniIdRadnika == "3") return jeKomercijalista;
-    return !jeKomercijalista && item.id.startsWith(pocetniIdRadnika);
+    return (
+      !jeKomercijalista &&
+      (item.id.startsWith(pocetniIdRadnika) ||
+        (pocetniIdRadnika == "1" && temp?.iUNisu == true))
+    );
   });
 
   return (
